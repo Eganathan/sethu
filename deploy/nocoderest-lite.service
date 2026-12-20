@@ -1,0 +1,17 @@
+[Unit]
+Description=NoCodeREST Lite personal platform
+After=network.target
+
+[Service]
+User=nocoderest
+WorkingDirectory=/opt/nocoderest-lite
+ExecStart=/opt/nocoderest-lite/nocoderest-lite -config /opt/nocoderest-lite/config.json
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/nocoderest-lite
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

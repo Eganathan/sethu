@@ -1,0 +1,6 @@
+/nocoderest-lite
+*.db
+*.db-wal
+*.db-shm
+config.json
+.env
