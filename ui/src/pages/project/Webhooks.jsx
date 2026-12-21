@@ -5,6 +5,7 @@ import Confirm from '../../components/Confirm.jsx'
 import FormDialog from '../../components/FormDialog.jsx'
 import Secret, { CopyButton } from '../../components/Secret.jsx'
 import HandlerFields from './HandlerFields.jsx'
+import { presets } from './presets.js'
 
 const ways = {
   signature: 'Signature (GitHub and similar)',
@@ -31,6 +32,7 @@ export default function Webhooks({ path, hooks, failed, reload }) {
         <strong>{h.name}</strong>
         <code>{window.location.origin + h.path}{h.verify === 'address' ? '/…' : ''}</code>
         <span className="muted">{ways[h.verify]} → {h.handler === 'log' ? 'record' : h.handler === 'telegram' ? 'Telegram' : h.callback_url}</span>
+        {h.only_field && <span className="muted">only when {h.only_field}{h.only_value ? ` is ${h.only_value}` : ' is there'}</span>}
         {!h.ready && <span className="warn">No secret: every delivery is refused.</span>}
         {h.verify === 'none' && <span className="warn">Unprotected.</span>}
         <span className="actions end">
@@ -39,11 +41,12 @@ export default function Webhooks({ path, hooks, failed, reload }) {
           {h.verify !== 'none' && <Button onClick={() => setRenewing(h.name)}>New secret</Button>}
           <Button variant="text" onClick={() => setDeleting(h.name)}>Delete</Button>
         </span>
+        <LastDelivery path={path} name={h.name} failed={failed} />
       </li>)}
     </ul>
 
     {editing && <Form base={base} path={path} hook={editing} failed={failed} onClose={() => setEditing(null)}
-      onSaved={async data => { await reload(); setEditing(null); if (data.secret) setShown(data) }} />}
+      onSaved={async (data, steps) => { await reload(); setEditing(null); if (data.secret) setShown({ ...data, steps }) }} />}
     {deleting && <Confirm title={`Delete ${deleting}?`} failed={failed} onCancel={() => setDeleting('')} onConfirm={async () => {
       await api(`${base}/${deleting}`, { method: 'DELETE' })
       await reload()
@@ -59,7 +62,23 @@ export default function Webhooks({ path, hooks, failed, reload }) {
   </>
 }
 
-function Revealed({ data: { webhook, secret }, onClose }) {
+function LastDelivery({ path, name, failed }) {
+  const [body, setBody] = useState(null)
+  return <details onToggle={async e => {
+    if (!e.target.open) return
+    try {
+      const { data } = await api(`${path}/preview`, { method: 'POST', body: { name, message: '' } })
+      setBody(data.payload || 'Nothing has arrived yet.')
+    } catch (failure) {
+      setBody(failed(failure))
+    }
+  }}>
+    <summary>Last delivery</summary>
+    <pre>{body ?? 'Loading…'}</pre>
+  </details>
+}
+
+function Revealed({ data: { webhook, secret, steps }, onClose }) {
   const url = window.location.origin + webhook.path
   if (webhook.verify === 'address') {
     return <Secret title="Your secret address" value={url} onClose={onClose}>
@@ -67,6 +86,7 @@ function Revealed({ data: { webhook, secret }, onClose }) {
     </Secret>
   }
   return <Secret title={`Secret for ${webhook.name}`} value={secret} onClose={onClose}>
+    {steps && <ol>{steps.map(s => <li key={s}>{s}</li>)}<li>Address: <code>{url}</code></li></ol>}
     {webhook.verify === 'signature'
       ? <p className="muted">In the sender’s webhook settings, use the address <code>{url}</code> and paste this as the secret.</p>
       : <><p className="muted">Tell Telegram where to send, with your bot token in place of TOKEN. It only accepts a public https address.</p>
@@ -81,14 +101,27 @@ function Form({ base, path, hook, failed, onClose, onSaved }) {
   const [handler, setHandler] = useState(hook.handler || 'log')
   const [callback, setCallback] = useState(hook.callback_url || '')
   const [message, setMessage] = useState(hook.message || '')
+  const [preset, setPreset] = useState('')
+  const [only, setOnly] = useState({ only_field: hook.only_field || '', only_value: hook.only_value || '' })
+
+  function start(id) {
+    setPreset(id)
+    const p = presets.find(x => x.id === id)
+    if (!p?.name) return
+    setName(p.name); setVerify(p.verify); setHandler('telegram'); setMessage(p.message)
+    setOnly({ only_field: p.only_field, only_value: p.only_value })
+  }
 
   return <FormDialog title={isNew ? 'New webhook' : `Edit ${hook.name}`} failed={failed} onClose={onClose} onSubmit={async () => {
-    const body = { handler, callback_url: handler === 'http_callback' ? callback : '', message: handler === 'telegram' ? message : '' }
+    const body = { handler, callback_url: handler === 'http_callback' ? callback : '', message: handler === 'telegram' ? message : '', ...only }
     const answer = isNew
       ? await api(base, { method: 'POST', body: { name, verify, ...body } })
       : await api(`${base}/${hook.name}`, { method: 'PATCH', body: { ...body, ...(verify !== hook.verify ? { verify } : {}) } })
-    await onSaved(answer.data)
+    await onSaved(answer.data, presets.find(x => x.id === preset)?.steps)
   }}>
+    {isNew && <label>Start from
+      <select value={preset} onChange={e => start(e.target.value)}>{presets.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}</select>
+    </label>}
     {isNew && <label>Name
       <input value={name} onChange={e => setName(e.target.value.toLowerCase().replace(/\s+/g, '-'))} pattern="[a-z][a-z0-9\-]{1,39}" maxLength={40} required autoFocus />
       <small className="muted">It becomes part of the address and is shared across projects.</small>
@@ -99,5 +132,10 @@ function Form({ base, path, hook, failed, onClose, onSaved }) {
       </select>
     </label>
     <HandlerFields handler={handler} setHandler={setHandler} callback={callback} setCallback={setCallback} message={message} setMessage={setMessage} context={{ path, name, failed }} />
+    <fieldset>
+      <legend>Act only when (optional)</legend>
+      <label>Field in what arrives<input value={only.only_field} onChange={e => setOnly({ ...only, only_field: e.target.value })} placeholder="action" /></label>
+      <label>Is (empty: just has to be there)<input value={only.only_value} onChange={e => setOnly({ ...only, only_value: e.target.value })} placeholder="published" /></label>
+    </fieldset>
   </FormDialog>
 }

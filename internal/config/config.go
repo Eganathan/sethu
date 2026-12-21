@@ -20,7 +20,11 @@ type Endpoint struct {
 	AllowUnsigned bool `json:"allow_unsigned,omitempty"`
 	// Verify is how the sender proves itself: "signature", "telegram",
 	// "address" or "none". Empty means signature, or none with allow_unsigned.
-	Verify      string `json:"verify,omitempty"`
+	Verify string `json:"verify,omitempty"`
+	// OnlyField, if set, is a payload field (such as "action") that must hold
+	// OnlyValue for anything to be done; with no value it must just be there.
+	OnlyField   string `json:"only_field,omitempty"`
+	OnlyValue   string `json:"only_value,omitempty"`
 	CallbackURL string `json:"callback_url,omitempty"`
 	Message     string `json:"message,omitempty"` // for the telegram handler
 }

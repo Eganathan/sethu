@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Eganathan/sethu/internal/config"
 	"github.com/Eganathan/sethu/internal/store"
 )
 
@@ -118,6 +119,25 @@ func dig(v any, path []string) (string, bool) {
 	}
 	b, _ := json.Marshal(v)
 	return string(b), true
+}
+
+// wanted reports whether a delivery passes a webhook's condition, and why not.
+func wanted(e config.Endpoint, body string) (bool, string) {
+	if e.OnlyField == "" {
+		return true, ""
+	}
+	var payload any
+	dec := json.NewDecoder(strings.NewReader(body))
+	dec.UseNumber()
+	_ = dec.Decode(&payload)
+	got, found := dig(payload, strings.Split(e.OnlyField, "."))
+	switch {
+	case !found || got == "-":
+		return false, "Skipped: " + e.OnlyField + " did not arrive."
+	case e.OnlyValue != "" && got != e.OnlyValue:
+		return false, "Skipped: " + e.OnlyField + " is " + clip(got, 80) + ", not " + e.OnlyValue + "."
+	}
+	return true, ""
 }
 
 func pretty(body string) string {

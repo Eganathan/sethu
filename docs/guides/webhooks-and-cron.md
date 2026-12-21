@@ -16,6 +16,11 @@ the sender proves itself:
 
 The secret is shown once. **New secret** replaces it.
 
+**Start from** fills the form for common senders (GitHub releases, pushes and
+failed workflows; Telegram) and shows what to do on their side. **Act only
+when** takes a field of what arrives, such as `action` = `published`; other
+deliveries are recorded and skipped. **Last delivery** shows what arrived.
+
 ## Cron jobs
 
 Choose every few minutes, daily, weekly or monthly, or write cron: minute,

@@ -173,12 +173,19 @@ func (p *Platform) handle(ctx context.Context, ev store.Event) {
 	if ev.Type == "webhook" {
 		if ep, ok := p.Defs.Webhook(ev.Source); ok && ep.Project == ev.Project {
 			handler, callback, message = ep.Handler, ep.CallbackURL, ep.Message
+			if pass, why := wanted(ep, ev.Payload); !pass {
+				handler = "skip"
+				if err := p.Store.SetOutput(ev.ID, why); err != nil {
+					p.Log.Error("output", "err", err)
+				}
+			}
 		}
 	} else if job, ok := p.Defs.Job(ev.Source); ok && job.Project == ev.Project {
 		handler, callback, message, period = job.Handler, job.CallbackURL, job.Message, job.Period
 	}
 	var err error
 	switch handler {
+	case "skip": // recorded, and nothing else to do
 	case "http_callback":
 		err = p.callback(ctx, callback, ev)
 	case "telegram":

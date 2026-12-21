@@ -118,6 +118,8 @@ try {
   await click('Edit', 'bare'); await fill('What to do', 'http_callback'); await fill('Address to send to', 'http://127.0.0.1:1/nowhere'); await click('Save'); await see('http://127.0.0.1:1/nowhere')
   await shot('2-webhooks')
   await click('Delete', 'bare'); await click('Delete'); await gone('nowhere'); step('webhooks: all three checks, new secret, edit, delete')
+  await click('New webhook'); await fill('Start from', 'gh-release'); await click('Save'); await see('Content type: application/json'); await click('I have saved it'); await see('only when action is published')
+  await click('Last delivery', 'releases'); await see('Nothing has arrived yet'); await click('Delete', 'releases'); await click('Delete'); await gone('only when'); step('webhooks: a GitHub preset with its steps')
 
   await click('Cron jobs'); await click('New job'); await fill('Name', 'nightly'); await fill('How often', 'custom'); await fill('Schedule', 'wrong'); await see('want 5 fields')
   await fill('How often', 'daily'); await fill('At', '02:30'); await fill('Time zone', 'Asia/Kolkata'); await see('Next runs'); await shot('3-job-form'); await click('Save'); await see('Every day at 02:30 (Asia/Kolkata)')

@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"net/http"
 	"slices"
+	"strings"
 
 	"github.com/Eganathan/sethu/internal/config"
 	"github.com/Eganathan/sethu/internal/definitions"
@@ -16,13 +17,15 @@ type webhookView struct {
 	Handler     string `json:"handler"`
 	CallbackURL string `json:"callback_url,omitempty"`
 	Message     string `json:"message,omitempty"`
+	OnlyField   string `json:"only_field,omitempty"`
+	OnlyValue   string `json:"only_value,omitempty"`
 	Verify      string `json:"verify"`
 	Ready       bool   `json:"ready"` // false: it has no secret, so refuses everything
 }
 
 func viewWebhook(e config.Endpoint, secret string) webhookView {
 	return webhookView{Name: e.Name, Path: "/hooks/" + e.Name, Handler: e.Handler, CallbackURL: e.CallbackURL,
-		Message: e.Message, Verify: e.VerifyMode(), Ready: secret != "" || e.VerifyMode() == "none"}
+		Message: e.Message, OnlyField: e.OnlyField, OnlyValue: e.OnlyValue, Verify: e.VerifyMode(), Ready: secret != "" || e.VerifyMode() == "none"}
 }
 
 func (p *Platform) webhookViews(project string) []webhookView {
@@ -69,6 +72,8 @@ func (p *Platform) createWebhook(w http.ResponseWriter, r *http.Request) {
 		Handler     string `json:"handler"`
 		CallbackURL string `json:"callback_url"`
 		Message     string `json:"message"`
+		OnlyField   string `json:"only_field"`
+		OnlyValue   string `json:"only_value"`
 		Verify      string `json:"verify"`
 	}
 	if !p.decode(w, r, &in, 4096) {
@@ -78,7 +83,8 @@ func (p *Platform) createWebhook(w http.ResponseWriter, r *http.Request) {
 		p.fail(w, r, 422, "VALIDATION_FAILED", "verify must be signature, telegram or address.", false)
 		return
 	}
-	e := config.Endpoint{Name: in.Name, Project: name, Handler: in.Handler, CallbackURL: in.CallbackURL, Message: clip(in.Message, 1000), Verify: in.Verify}
+	e := config.Endpoint{Name: in.Name, Project: name, Handler: in.Handler, CallbackURL: in.CallbackURL, Message: clip(in.Message, 1000), Verify: in.Verify,
+		OnlyField: clip(strings.TrimSpace(in.OnlyField), 100), OnlyValue: clip(in.OnlyValue, 200)}
 	if err := p.Defs.PutWebhook(e, true); err != nil {
 		p.failed(w, r, err)
 		return
@@ -105,6 +111,8 @@ func (p *Platform) updateWebhook(w http.ResponseWriter, r *http.Request) {
 		Handler     *string `json:"handler"`
 		CallbackURL *string `json:"callback_url"`
 		Message     *string `json:"message"`
+		OnlyField   *string `json:"only_field"`
+		OnlyValue   *string `json:"only_value"`
 		Verify      *string `json:"verify"`
 	}
 	if !p.decode(w, r, &in, 4096) {
@@ -118,6 +126,12 @@ func (p *Platform) updateWebhook(w http.ResponseWriter, r *http.Request) {
 	}
 	if in.Message != nil {
 		e.Message = clip(*in.Message, 1000)
+	}
+	if in.OnlyField != nil {
+		e.OnlyField = clip(strings.TrimSpace(*in.OnlyField), 100)
+	}
+	if in.OnlyValue != nil {
+		e.OnlyValue = clip(*in.OnlyValue, 200)
 	}
 	// A different way of proving the sender needs a new secret.
 	changed := in.Verify != nil && *in.Verify != e.VerifyMode()
