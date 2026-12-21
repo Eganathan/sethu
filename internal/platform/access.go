@@ -76,10 +76,12 @@ func reachTable(pr auth.Principal, signedIn bool, t tables.Table, write bool) re
 		case pr.Project == "" && (pr.Has(auth.OwnerScope) || pr.Has(scope)):
 			return reach{allowed: true}
 		case pr.Kind == "api_key":
-			return reach{allowed: pr.Project == t.Project && pr.Has(scope)}
+			return reach{allowed: !t.NoKeys && pr.Project == t.Project && pr.Has(scope)}
 		case pr.Kind == "human" && t.Access == tables.Personal:
 			me := pr.Name
 			return reach{allowed: true, owner: &me, maker: me}
+		case pr.Kind == "human" && t.Access == tables.Shared:
+			return reach{allowed: !write}
 		}
 	}
 	return reach{allowed: t.Access == tables.Public && !write}

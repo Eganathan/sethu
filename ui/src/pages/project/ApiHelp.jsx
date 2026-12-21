@@ -28,7 +28,7 @@ curl "${url}?${query}" ${key}
 curl ${url}/ID ${key}
 curl -X PATCH ${url}/ID ${key} -H 'If-Match: "r1"' -d '{}'
 curl -X DELETE ${url}/ID ${key}`
-  const app = table.access === 'personal'
+  const app = table.access === 'personal' || table.access === 'shared'
     ? `// In a web app, with Firebase sign-in
 const token = await auth.currentUser.getIdToken()
 await fetch('${url}', { headers: { Authorization: \`Bearer \${token}\` } })`

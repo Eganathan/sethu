@@ -48,11 +48,11 @@ export default function Designer({ address, table, latest, review, failed, reloa
     }
   }
 
-  async function setAccess(value) {
+  async function setAccess(change, done) {
     setMessage('')
     try {
-      await api(address, { method: 'PATCH', body: { access: value } })
-      setMessage(`Access is now ${access[value].label.toLowerCase()}.`)
+      await api(address, { method: 'PATCH', body: change })
+      setMessage(done)
       await reload()
     } catch (failure) {
       setMessage(failed(failure))
@@ -63,10 +63,14 @@ export default function Designer({ address, table, latest, review, failed, reloa
     <fieldset>
       <legend>Who can reach it (applies at once)</legend>
       {Object.entries(access).map(([id, a]) => <label className="check" key={id}>
-        <input type="radio" name="access" checked={table.access === id} onChange={() => setAccess(id)} />
+        <input type="radio" name="access" checked={table.access === id} onChange={() => setAccess({ access: id }, `Access is now ${a.label.toLowerCase()}.`)} />
         <strong>{a.label}</strong> <span className={id === 'public' && table.access === id ? 'warn' : 'muted'}>{a.text}</span>
       </label>)}
-      {table.access === 'personal' && <p className="muted">Needs your Firebase project ID in <a href="#/settings">Settings</a>.</p>}
+      <label className="check">
+        <input type="checkbox" checked={!!table.no_keys} onChange={e => setAccess({ no_keys: e.target.checked }, e.target.checked ? 'Project keys are now refused.' : 'Project keys work again.')} />
+        <strong>Refuse API keys</strong> <span className="muted">Only signed-in people (and you) get in.</span>
+      </label>
+      {['personal', 'shared'].includes(table.access) && <p className="muted">Needs your Firebase project ID in <a href="#/settings">Settings</a>.</p>}
     </fieldset>
 
     <form onSubmit={save}>

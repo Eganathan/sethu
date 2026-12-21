@@ -30,6 +30,10 @@ default. Retire an old version when nothing calls it.
 |---|---|---|
 | Private | you and project keys | you and project keys |
 | Personal | a signed-in person, their own rows | the same |
+| Shared | any signed-in person, every row | you and project keys |
 | Public | anyone | you and project keys |
+
+**Refuse API keys** leaves a table to sign-in (and you): use it when only
+people, never scripts, should reach it.
 
 **Public shows every field of every row to the whole internet.**

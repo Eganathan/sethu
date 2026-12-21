@@ -125,6 +125,14 @@ var accessWords = map[string]string{
 	tables.Private:  "Private: needs the owner key, or a project key with data.read or data.write.",
 	tables.Personal: "Personal: a signed-in person (Firebase ID token) reads and writes their own rows. Project keys see all rows.",
 	tables.Public:   "Public: anyone may read, with no credential. Writing needs a key with data.write.",
+	tables.Shared:   "Shared: any signed-in person (Firebase ID token) reads every row. Writing needs a key with data.write.",
+}
+
+func noKeyWords(t tables.Table) string {
+	if t.NoKeys {
+		return " Project keys are refused on this table: the key examples below do not apply."
+	}
+	return ""
 }
 
 func tableSection(at addresses, t tables.Table) docSection {
@@ -164,7 +172,7 @@ func tableSection(at addresses, t tables.Table) docSection {
 	in, _ := json.Marshal(body)
 	out, _ := json.MarshalIndent(map[string]any{"data": record}, "", "  ")
 	s.Blocks = append(s.Blocks,
-		text("Version %d. %s", v.Version, accessWords[t.Access]),
+		text("Version %d. %s", v.Version, accessWords[t.Access]+noKeyWords(t)),
 		docBlock{Table: fieldRows(v.Fields)},
 		text("Every row also has id, created_at, updated_at and revision; Sethu sets them."),
 		docBlock{Table: [][]string{{"Method", "Address", "Does"},
@@ -179,7 +187,7 @@ func tableSection(at addresses, t tables.Table) docSection {
 		code("{\n  \"data\": [ … ],\n  \"page\": { \"next_cursor\": \"…\", \"has_more\": true, \"page_size\": 20 }\n}"),
 		text("Change and delete. If-Match with the revision you read is optional; it refuses the write if the row changed since."),
 		code("curl -X PATCH %s/{id} -H \"X-API-Key: $KEY\" -H 'If-Match: \"r1\"' -d '{}'\ncurl -X DELETE %s/{id} -H \"X-API-Key: $KEY\"", url, url))
-	if t.Access == tables.Personal {
+	if t.Access == tables.Personal || t.Access == tables.Shared {
 		s.Blocks = append(s.Blocks, text("From a web app, send the signed-in person's token. Add the site under Allowed websites."),
 			code("const token = await auth.currentUser.getIdToken()\nawait fetch('%s', {\n  headers: { Authorization: `Bearer ${token}` },\n})", url))
 	}

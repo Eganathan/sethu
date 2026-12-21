@@ -18,6 +18,7 @@ const (
 	Private  = "private"  // nobody else
 	Personal = "personal" // a signed-in person, their own rows
 	Public   = "public"   // anyone may read; nobody else writes
+	Shared   = "shared"   // any signed-in person may read every row
 )
 
 type Field struct {
@@ -41,12 +42,14 @@ type Version struct {
 }
 
 type Table struct {
-	Project     string    `json:"project"`
-	Name        string    `json:"name"`
-	Description string    `json:"description,omitempty"`
-	Access      string    `json:"access"`
-	Draft       []Field   `json:"draft"`
-	Versions    []Version `json:"versions"`
+	Project     string `json:"project"`
+	Name        string `json:"name"`
+	Description string `json:"description,omitempty"`
+	Access      string `json:"access"`
+	// NoKeys refuses project API keys, leaving sign-in (and the owner).
+	NoKeys   bool      `json:"no_keys,omitempty"`
+	Draft    []Field   `json:"draft"`
+	Versions []Version `json:"versions"`
 }
 
 var Types = []string{"text", "integer", "decimal", "boolean", "date", "datetime", "email", "choice", "json"}

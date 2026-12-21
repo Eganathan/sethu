@@ -416,8 +416,8 @@ func (s *Store) PutTable(t tables.Table, create bool) error {
 	if !tables.ValidName(t.Name) && create {
 		return fmt.Errorf("%w: a table name is small letters, digits, _ and -, starting with a letter", ErrInvalid)
 	}
-	if !slices.Contains([]string{tables.Private, tables.Personal, tables.Public}, t.Access) {
-		return fmt.Errorf("%w: access must be private, personal or public", ErrInvalid)
+	if !slices.Contains([]string{tables.Private, tables.Personal, tables.Shared, tables.Public}, t.Access) {
+		return fmt.Errorf("%w: access must be private, personal, shared or public", ErrInvalid)
 	}
 	if err := tables.CheckFields(t.Draft); err != nil {
 		return err

@@ -21,7 +21,7 @@ func (p *Platform) listTables(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		latest, _ := t.Latest()
-		out = append(out, map[string]any{"name": t.Name, "description": t.Description, "access": t.Access,
+		out = append(out, map[string]any{"name": t.Name, "description": t.Description, "access": t.Access, "no_keys": t.NoKeys,
 			"latest": latest.Version, "records": n})
 	}
 	writeJSON(w, 200, envelope{Data: out, Page: &pageInfo{PageSize: len(out)}})
@@ -134,6 +134,7 @@ func (p *Platform) updateTable(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Description *string         `json:"description"`
 		Access      *string         `json:"access"`
+		NoKeys      *bool           `json:"no_keys"`
 		Fields      *[]tables.Field `json:"fields"`
 	}
 	if !p.decode(w, r, &in, 64<<10) {
@@ -145,6 +146,7 @@ func (p *Platform) updateTable(w http.ResponseWriter, r *http.Request) {
 	if in.Access != nil {
 		t.Access = *in.Access
 	}
+	set(&t.NoKeys, in.NoKeys)
 	if in.Fields != nil {
 		t.Draft = *in.Fields
 	}
