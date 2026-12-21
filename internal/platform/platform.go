@@ -1,0 +1,249 @@
+// Package platform wires ingest, workers and the scheduler into one
+// event pipeline: an event happens, a handler runs, the outcome is logged.
+package platform
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"net/http"
+	neturl "net/url"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/Eganathan/sethu/internal/auth"
+	"github.com/Eganathan/sethu/internal/config"
+	"github.com/Eganathan/sethu/internal/definitions"
+	"github.com/Eganathan/sethu/internal/projects"
+	"github.com/Eganathan/sethu/internal/store"
+)
+
+// quota is what a project's items and records may take, in bytes.
+func (p *Platform) quota() int64 {
+	if mb := p.Defs.Settings().StoreMB; mb > 0 {
+		return int64(mb) << 20
+	}
+	return p.Quota
+}
+
+// ratePerMinute is what one credential or webhook may send.
+func (p *Platform) ratePerMinute() int {
+	if n := p.Defs.Settings().RatePerMinute; n > 0 {
+		return n
+	}
+	return RatePerMinute
+}
+
+// OwnerKeyFile holds the first owner key, beside the database, until the owner
+// removes it.
+const OwnerKeyFile = "owner.key"
+
+// Version is what the server reports about itself; releases set it.
+var Version = "0.2.0-dev"
+
+// Documented bounds. Going over one names the bound.
+const (
+	MaxPayloadBytes = 256 << 10
+	DefaultPageSize = 20
+	MaxPageSize     = 50
+	RatePerMinute   = 600
+	StoreQuotaBytes = 25 << 20 // each project's store and tables
+	// Finished events kept per project, whichever bound is reached first.
+	MaxEvents     = 2000
+	MaxEventBytes = 10 << 20
+)
+
+type Platform struct {
+	Cfg      config.Config
+	Store    *store.Store
+	Projects *projects.Store
+	Defs     *definitions.Store
+	Resolver auth.Resolver
+	Log      *slog.Logger
+	Client   *http.Client // for http_callback handlers
+	Quota    int64        // bytes a project's store may hold
+	// TelegramAPI is the bot API's address; tests point it elsewhere.
+	TelegramAPI string
+	lastBackup  atomic.Pointer[backupNote]
+	alerts      alerts
+
+	failures rateWindow // wrong keys in the current minute
+	meter    meter
+	started  time.Time
+
+	wake   chan struct{}
+	limits sync.Map     // credential name -> *rateWindow
+	writes sync.RWMutex // record writes share it; publishing takes it alone
+
+	// NewVerifier builds the sign-in token checker for a Firebase project.
+	NewVerifier func(projectID string) auth.Verifier
+	verifierMu  sync.Mutex
+	verifierID  string
+	verifier    auth.Verifier
+}
+
+type rateWindow struct {
+	mu    sync.Mutex
+	start time.Time
+	count int
+}
+
+func New(cfg config.Config, st *store.Store, prj *projects.Store, defs *definitions.Store) *Platform {
+	p := &Platform{Cfg: cfg, Store: st, Projects: prj, Defs: defs, Log: slog.Default(),
+		Client: &http.Client{Timeout: 10 * time.Second}, Quota: StoreQuotaBytes, TelegramAPI: "https://api.telegram.org",
+		started: time.Now(), wake: make(chan struct{}, 1),
+		alerts: alerts{sent: map[string]time.Time{}, skipped: map[string]int{}}}
+	p.Resolver = auth.Resolver{Store: st, Identities: cfg.Identities}
+	p.NewVerifier = func(id string) auth.Verifier { return &auth.FirebaseVerifier{ProjectID: id} }
+	return p
+}
+
+func (p *Platform) Wake() {
+	select {
+	case p.wake <- struct{}{}:
+	default:
+	}
+}
+
+// Run starts workers and the scheduler; blocks until ctx is cancelled.
+// Idle until something arrives: workers park on the wake channel, the
+// scheduler parks on a timer (never polling).
+func (p *Platform) Run(ctx context.Context) {
+	// Anything still "running" was cut off by a crash or restart: run it again.
+	if n, err := p.Store.Requeue(); err != nil {
+		p.Log.Error("requeue", "err", err)
+	} else if n > 0 {
+		p.Log.Warn("requeued interrupted events", "count", n)
+	}
+	for _, t := range p.Defs.Tables("") {
+		p.index(t)
+	}
+	var wg sync.WaitGroup
+	for i := 0; i < p.Cfg.Workers; i++ {
+		wg.Add(1)
+		go func() { defer wg.Done(); p.worker(ctx) }()
+	}
+	wg.Add(1)
+	go func() { defer wg.Done(); p.scheduler(ctx) }()
+	p.Wake() // drain anything left from before a restart
+	<-ctx.Done()
+	wg.Wait()
+	p.alerts.sending.Wait()
+}
+
+func (p *Platform) worker(ctx context.Context) {
+	for {
+		if ctx.Err() != nil {
+			return
+		}
+		ev, ok, err := p.Store.ClaimNext()
+		if ok {
+			p.Wake() // a sleeping worker can take the next one
+			// Shutdown lets the current event finish (the client timeout bounds it).
+			p.handle(context.WithoutCancel(ctx), ev)
+			continue
+		}
+		// Nothing due: sleep until woken, or until the next retry falls due.
+		var alarm <-chan time.Time
+		if err != nil {
+			p.Log.Error("claim", "err", err)
+			alarm = time.After(5 * time.Second)
+		} else if at, waiting := p.Store.NextRetry(); waiting {
+			alarm = time.After(max(time.Until(at), time.Second))
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-p.wake:
+		case <-alarm:
+		}
+	}
+}
+
+func (p *Platform) handle(ctx context.Context, ev store.Event) {
+	handler, callback, message := "log", "", ""
+	// A definition only applies to its own project: a name freed and taken by
+	// another project must not receive the old one's events.
+	if ev.Type == "webhook" {
+		if ep, ok := p.Defs.Webhook(ev.Source); ok && ep.Project == ev.Project {
+			handler, callback, message = ep.Handler, ep.CallbackURL, ep.Message
+		}
+	} else if job, ok := p.Defs.Job(ev.Source); ok && job.Project == ev.Project {
+		handler, callback, message = job.Handler, job.CallbackURL, job.Message
+	}
+	var err error
+	switch handler {
+	case "http_callback":
+		err = p.callback(ctx, callback, ev)
+	case "telegram":
+		err = p.sendMessage(ctx, ev.Project, notice(message, ev))
+	default: // log: record only; payload never written to logs
+		p.Log.Info("event", "id", ev.ID, "project", ev.Project, "type", ev.Type, "source", ev.Source)
+	}
+	if err == nil {
+		_ = p.Store.Complete(ev.ID)
+		p.trim(ev.Project)
+		return
+	}
+	dead, ferr := p.Store.Fail(ev.ID, ev.Attempts, p.Cfg.MaxAttempts, err.Error())
+	if ferr != nil {
+		p.Log.Error("fail-record", "id", ev.ID, "err", ferr)
+	}
+	if dead {
+		p.Log.Warn("event dead-lettered", "id", ev.ID, "source", ev.Source)
+		p.alert(ev.Project, ev.Source, fmt.Sprintf("Gave up after %d tries: %s", ev.Attempts+1, clip(err.Error(), 300)))
+		p.trim(ev.Project)
+	}
+}
+
+// trim holds a project's event history to its bounds as events finish, so a
+// busy webhook cannot fill the disk before the daily cleanup.
+func (p *Platform) trim(project string) {
+	if err := p.Store.TrimEvents(project, MaxEvents, MaxEventBytes); err != nil {
+		p.Log.Error("trim events", "err", err)
+	}
+}
+
+func (p *Platform) callback(ctx context.Context, url string, ev store.Event) error {
+	if url == "" {
+		return errors.New("http_callback handler has no callback_url")
+	}
+	body, _ := json.Marshal(map[string]any{
+		"id": ev.ID, "project": ev.Project, "type": ev.Type, "source": ev.Source,
+		"payload": json.RawMessage(orJSON(ev.Payload)),
+	})
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Idempotency-Key", ev.ID)
+	resp, err := p.Client.Do(req)
+	if err != nil {
+		// The address may carry a secret; keep it out of the log and alerts.
+		var u *neturl.Error
+		if errors.As(err, &u) {
+			err = u.Err
+		}
+		return fmt.Errorf("callback could not be reached: %w", err)
+	}
+	defer resp.Body.Close()
+	io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
+	if resp.StatusCode >= 300 {
+		return fmt.Errorf("callback answered %d", resp.StatusCode)
+	}
+	return nil
+}
+
+func orJSON(s string) string {
+	if json.Valid([]byte(s)) {
+		return s
+	}
+	b, _ := json.Marshal(s)
+	return string(b)
+}

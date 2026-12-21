@@ -1,0 +1,22 @@
+[Unit]
+Description=Sethu personal platform
+After=network.target
+
+[Service]
+User=sethu
+WorkingDirectory=/opt/sethu
+EnvironmentFile=-/opt/sethu/sethu.env
+ExecStart=/opt/sethu/sethu -config /opt/sethu/config.json
+Restart=on-failure
+RestartSec=3
+UMask=0077
+MemoryMax=256M
+Environment=GOMEMLIMIT=200MiB
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/sethu
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,11 @@
+/sethu
+*.db
+*.db-wal
+*.db-shm
+config.json
+.env
+/ui/node_modules
+/ui/dist
+/projects.json
+/owner.key
+/dist

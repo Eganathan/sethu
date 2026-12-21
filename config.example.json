@@ -1,0 +1,15 @@
+{
+  "addr": "127.0.0.1:3000",
+  "db_path": "sethu.db",
+  "workers": 2,
+  "max_attempts": 5,
+  "ui_dir": "ui/dist",
+  "firebase_project": "",
+  "endpoints": [
+    {"name": "github", "project": "tools", "handler": "log", "secret_env": "SETHU_GITHUB_SECRET"}
+  ],
+  "jobs": [
+    {"id": "daily-check", "project": "tools", "schedule": "0 9 * * *", "missed_run": "catch_up", "handler": "log"}
+  ],
+  "identities": []
+}

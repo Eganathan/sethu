@@ -1,0 +1,5 @@
+.modal.console-dialog{width:calc(100% - 32px);max-height:calc(100dvh - 32px);overflow:auto}
+.console-dialog .dialog-close{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;line-height:1}
+.dialog-actions{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:12px;margin-top:24px}
+.dialog-actions>button{min-height:40px}
+@media(max-width:480px){.dialog-actions>button{flex:1 1 auto}}

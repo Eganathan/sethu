@@ -1,0 +1,93 @@
+package platform
+
+import (
+	"net/http"
+	"net/netip"
+	"slices"
+	"strings"
+
+	"github.com/Eganathan/sethu/internal/auth"
+	"github.com/Eganathan/sethu/internal/projects"
+	"github.com/Eganathan/sethu/internal/store"
+)
+
+// KeyScopes is what a project key may be given.
+var KeyScopes = []string{"data.read", "data.write", "store.read", "store.write", "events.read", "events.write", "jobs.read", "jobs.run", "ops.read"}
+
+type keyView struct {
+	ID        string   `json:"id"`
+	Name      string   `json:"name"`
+	Scopes    []string `json:"scopes"`
+	CreatedAt string   `json:"created_at"`
+	RevokedAt string   `json:"revoked_at,omitempty"`
+	Addresses string   `json:"addresses,omitempty"`
+}
+
+func (p *Platform) listKeys(w http.ResponseWriter, r *http.Request) {
+	keys, err := p.Store.ListKeys(r.PathValue("name"))
+	if err != nil {
+		p.failed(w, r, err)
+		return
+	}
+	out := []keyView{}
+	for _, k := range keys {
+		out = append(out, keyView{k.ID, k.Name, strings.Split(k.Scopes, ","), k.CreatedAt, k.RevokedAt, k.Addresses})
+	}
+	writeJSON(w, 200, envelope{Data: out, Page: &pageInfo{PageSize: len(out)}})
+}
+
+func (p *Platform) createKey(w http.ResponseWriter, r *http.Request) {
+	name := r.PathValue("name")
+	if _, ok := p.Projects.Get(name); !ok {
+		p.fail(w, r, 404, "NOT_FOUND", "No such project.", false)
+		return
+	}
+	var in struct {
+		Name      string   `json:"name"`
+		Scopes    []string `json:"scopes"`
+		Addresses []string `json:"addresses"`
+	}
+	if !p.decode(w, r, &in, 4096) {
+		return
+	}
+	if !projects.ValidName(in.Name) || in.Name == auth.OwnerName {
+		p.fail(w, r, 422, "VALIDATION_FAILED", "Name the key with small letters, digits and -.", false)
+		return
+	}
+	if len(in.Scopes) == 0 || slices.ContainsFunc(in.Scopes, func(s string) bool { return !slices.Contains(KeyScopes, s) }) {
+		p.fail(w, r, 422, "VALIDATION_FAILED", "Choose at least one of: "+strings.Join(KeyScopes, ", "), false)
+		return
+	}
+	addresses := []string{}
+	for _, a := range in.Addresses {
+		if a = strings.TrimSpace(a); a == "" {
+			continue
+		}
+		_, one := netip.ParseAddr(a)
+		if _, ranged := netip.ParsePrefix(a); one != nil && ranged != nil {
+			p.fail(w, r, 422, "VALIDATION_FAILED", a+" is not an IP address or range.", false)
+			return
+		}
+		addresses = append(addresses, a)
+	}
+	if n, err := p.Store.LiveKeys(in.Name, name); err != nil || n > 0 {
+		p.fail(w, r, 409, "NAME_TAKEN", "A live key already has that name.", false)
+		return
+	}
+	plain, hash := auth.NewAPIKey()
+	if err := p.Store.CreateKey(store.APIKey{Name: in.Name, Project: name,
+		Scopes: strings.Join(in.Scopes, ","), KeyHash: hash, Addresses: strings.Join(addresses, ",")}); err != nil {
+		p.failed(w, r, err)
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, 201, envelope{Data: map[string]string{"key": plain}})
+}
+
+func (p *Platform) revokeKey(w http.ResponseWriter, r *http.Request) {
+	if err := p.Store.RevokeProjectKey(r.PathValue("id"), r.PathValue("name")); err != nil {
+		p.failed(w, r, err)
+		return
+	}
+	w.WriteHeader(204)
+}
