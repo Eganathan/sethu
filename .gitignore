@@ -9,3 +9,8 @@ config.json
 /projects.json
 /owner.key
 /dist
+
+# Hugo
+docs/public/
+docs/resources/
+.hugo_build.lock

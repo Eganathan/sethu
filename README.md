@@ -9,7 +9,10 @@ your projects:
 - **Telegram messages**, including alerts when something fails.
 - **A web UI** to set all of it up.
 
-It is built for a small server: about 20 MB of memory when idle, no database
+**[sethu.eknath.dev](https://sethu.eknath.dev/)**: what it does and the
+[guide](https://sethu.eknath.dev/guides/).
+
+It is built for a small server: about 15 MB of memory when idle, no database
 server, nothing else to run. One owner per installation.
 
 > **Status:** in development. There is no stable release yet.
@@ -23,7 +26,7 @@ curl -fsSL https://raw.githubusercontent.com/Eganathan/sethu/master/deploy/insta
 ```
 
 This needs a published [release](https://github.com/Eganathan/sethu/releases).
-Then see the [guides](docs/index.md).
+Then follow the [guide](https://sethu.eknath.dev/guides/).
 
 ## Run from source
 

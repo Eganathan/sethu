@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  {{ partial "head.html" . }}
+</head>
+<body class="ek-product">
+  {{ partial "bar.html" . }}
+  {{ block "main" . }}{{ end }}
+  {{ partial "foot.html" . }}
+</body>
+</html>

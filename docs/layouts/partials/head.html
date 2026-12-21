@@ -1,0 +1,18 @@
+{{- /* The Markdown has no front matter: a page is named by its first heading. */ -}}
+{{- $title := .Title -}}
+{{- with findRE `(?m)^# .+$` .RawContent 1 }}{{ $title = strings.TrimPrefix "# " (index . 0) }}{{ end -}}
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ if .IsHome }}{{ site.Title }}: a small backend you run yourself{{ else }}{{ $title }} | {{ site.Title }}{{ end }}</title>
+<meta name="description" content="{{ site.Params.description }}">
+<link rel="canonical" href="{{ .Permalink }}">
+<meta property="og:title" content="{{ if .IsHome }}{{ site.Title }}{{ else }}{{ $title }}{{ end }}">
+<meta property="og:description" content="{{ site.Params.description }}">
+<meta property="og:image" content="{{ "assets/img/activity-dark.webp" | absURL }}">
+<link rel="icon" href="/assets/img/mark.svg" type="image/svg+xml">
+<script src="/assets/js/ek-theme-preference.js"></script>
+<link rel="stylesheet" href="/assets/css/ek-tokens.css">
+<link rel="stylesheet" href="/assets/css/ek-components.css">
+<link rel="stylesheet" href="/assets/css/ek-product.css">
+<script src="/assets/js/ek-feedback.js" defer></script>
+<script src="/assets/js/ek-product.js" defer></script>

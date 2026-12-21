@@ -1,0 +1,85 @@
+{{ define "main" }}
+<main class="ek-wrap">
+<div class="ek-hero">
+  <p class="ek-eyebrow">Open source · self-hosted</p>
+  <h1>A small backend you run yourself</h1>
+  <p class="ek-hero-lead">Sethu is one program for a cheap server. It gives each of your projects tables with a REST API, webhooks, cron jobs, a store that expires and Telegram alerts, all set up in a browser.</p>
+  <p class="ek-btns">
+    <a class="ek-btn ek-btn-lg ek-btn-primary" href="/guides/install.html">Install it</a>
+    <a class="ek-btn ek-btn-lg" href="/guides/">Read the guide</a>
+  </p>
+  <div class="ek-command"><code id="install">curl -fsSL https://raw.githubusercontent.com/Eganathan/sethu/master/deploy/install.sh | sudo bash</code><button type="button" class="ek-btn ek-btn-sm" data-ek-copy="#install" data-ek-done="Command copied">Copy</button></div>
+  <p class="ek-command-note">On a Linux server. Then point your domain's HTTPS at port 3000.</p>
+  <figure class="ek-shot">
+    <div class="ek-shot-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+    <img class="ek-only-dark" src="/assets/img/activity-dark.webp" width="1600" height="1024" alt="A project's activity in Sethu: each job that ran, when, and that it is done.">
+    <img class="ek-only-light" src="/assets/img/activity-light.webp" width="1600" height="1024" alt="A project's activity in Sethu: each job that ran, when, and that it is done.">
+    <figcaption>Everything that arrived or ran, with its result. Sample data.</figcaption>
+  </figure>
+</div>
+
+<ul class="ek-stats">
+  <li><b>1</b><span>program, and one data file</span></li>
+  <li><b>~14 MB</b><span>of memory when idle, on Linux</span></li>
+  <li><b>0</b><span>database servers to look after</span></li>
+  <li><b>1 GB</b><span>server is plenty</span></li>
+</ul>
+
+<section class="ek-section">
+  <h2>What each project gets</h2>
+  <p class="ek-section-lead">Make a project for each app or site. Its data, keys and history stay its own.</p>
+  <ul class="ek-features">
+    <li class="ek-feature"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 10h18M9 10v9"/></svg><h3>Tables with a REST API</h3><p>Declare fields, publish a version and call it. Old versions keep working.</p></li>
+    <li class="ek-feature"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><h3>A store that expires</h3><p>JSON values under a key, with an optional time to live.</p></li>
+    <li class="ek-feature"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><h3>Webhooks</h3><p>Each sender proves itself. Every delivery is written down, retried and replayable.</p></li>
+    <li class="ek-feature"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v15H4zM4 11h16M8 3v5M16 3v5"/></svg><h3>Cron jobs</h3><p>Daily, weekly or your own schedule, in your time zone, with the next runs shown.</p></li>
+    <li class="ek-feature"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4 3 11l6 2 2 6 3-4 5 4z"/></svg><h3>Telegram</h3><p>Failure alerts, your own messages with live values, and commands such as /status.</p></li>
+    <li class="ek-feature"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM8 10l3 2-3 2M13 15h4"/></svg><h3>Your own scripts</h3><p>Run a script on the server from a job or a webhook, and see what it printed.</p></li>
+    <li class="ek-feature"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><h3>Reports and page checks</h3><p>A server report on a schedule, and word when a page breaks and when it recovers.</p></li>
+    <li class="ek-feature"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/></svg><h3>Its own API page</h3><p>Every address, field and error of your tables, downloadable as Markdown.</p></li>
+    <li class="ek-feature"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6z"/></svg><h3>Backup and restore</h3><p>Download one, or send encrypted copies on a schedule. One command restores.</p></li>
+  </ul>
+</section>
+
+<section class="ek-section">
+  <h2>From an empty server to a working API</h2>
+  <p class="ek-section-lead">No configuration files to write for day-to-day work.</p>
+  <ol class="ek-steps">
+    <li><h3>Install</h3><p>One command downloads it, checks it and starts it as its own service.</p></li>
+    <li><h3>Sign in</h3><p>Open your domain with the owner key it made, and follow the setup checklist.</p></li>
+    <li><h3>Make a table</h3><p>Add fields, publish, and copy the ready <code>curl</code> command.</p></li>
+  </ol>
+  <figure class="ek-shot">
+    <div class="ek-shot-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+    <img class="ek-only-dark" src="/assets/img/tables-dark.webp" width="1600" height="1024" loading="lazy" alt="Two published tables, orders and products, each with its version, row count and who can reach it.">
+    <img class="ek-only-light" src="/assets/img/tables-light.webp" width="1600" height="1024" loading="lazy" alt="Two published tables, orders and products, each with its version, row count and who can reach it.">
+    <figcaption>A published table has a REST API at once.</figcaption>
+  </figure>
+</section>
+
+<section class="ek-section">
+  <h2>Things that happen on their own</h2>
+  <p class="ek-section-lead">A job can send a report, check a page, call your app, run a script or message you. When something gives up, you're told.</p>
+  <figure class="ek-shot">
+    <div class="ek-shot-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+    <img class="ek-only-dark" src="/assets/img/cron-dark.webp" width="1600" height="1024" loading="lazy" alt="Three cron jobs: a morning report, a page check and a weekly job, each with its schedule.">
+    <img class="ek-only-light" src="/assets/img/cron-light.webp" width="1600" height="1024" loading="lazy" alt="Three cron jobs: a morning report, a page check and a weekly job, each with its schedule.">
+    <figcaption>Each job shows its schedule and its own time zone.</figcaption>
+  </figure>
+</section>
+
+<section class="ek-section">
+  <h2>Small on purpose</h2>
+  <p class="ek-section-lead">Sethu suits one person's projects. Choose something else if you need what it leaves out.</p>
+  <ul class="ek-features">
+    <li class="ek-feature"><h3>One owner</h3><p>No organisations, teams, roles or billing. Each person runs their own copy.</p></li>
+    <li class="ek-feature"><h3>One server</h3><p>One SQLite file, so one writer at a time. It doesn't spread across machines.</p></li>
+    <li class="ek-feature"><h3>Still early</h3><p>Versions start with 0. Keep a backup, and expect rough edges.</p></li>
+  </ul>
+  <p class="ek-btns" style="margin-top:var(--ek-space-6)">
+    <a class="ek-btn ek-btn-lg ek-btn-primary" href="/guides/install.html">Install it</a>
+    <a class="ek-btn ek-btn-lg" href="https://github.com/Eganathan/sethu">See the source</a>
+  </p>
+</section>
+</main>
+{{ end }}

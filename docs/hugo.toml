@@ -1,0 +1,31 @@
+# sethu.eknath.dev: the product page and the guide. Preview: hugo server --source docs
+baseURL = "https://sethu.eknath.dev/"
+title = "Sethu"
+languageCode = "en"
+uglyURLs = true
+disablePathToLower = true
+disableKinds = ["taxonomy", "term", "RSS"]
+
+[params]
+  description = "One small program for a cheap server: tables with a REST API, webhooks, cron jobs, a store that expires and Telegram alerts, set up in a browser."
+
+# Plain code blocks; the shared stylesheet draws them.
+[markup.highlight]
+  codeFences = false
+
+# The Markdown stays where it reads well on GitHub.
+[[module.mounts]]
+  source = "guides"
+  target = "content/guides"
+[[module.mounts]]
+  source = "API.md"
+  target = "content/API.md"
+[[module.mounts]]
+  source = "layouts"
+  target = "layouts"
+[[module.mounts]]
+  source = "data"
+  target = "data"
+[[module.mounts]]
+  source = "assets"
+  target = "static/assets"

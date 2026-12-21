@@ -1,0 +1,18 @@
+- title: Start
+  pages:
+    - { title: Guide, url: /guides/ }
+    - { title: Install, url: /guides/install.html }
+    - { title: First steps, url: /guides/first-steps.html }
+- title: Build
+  pages:
+    - { title: Tables and REST APIs, url: /guides/tables.html }
+    - { title: Store, url: /guides/store.html }
+    - { title: Webhooks and cron jobs, url: /guides/webhooks-and-cron.html }
+    - { title: Telegram, url: /guides/telegram.html }
+    - { title: Scripts, url: /guides/scripts.html }
+- title: Run
+  pages:
+    - { title: A separate API domain, url: /guides/api-domain.html }
+    - { title: Sign-in and websites, url: /guides/sign-in.html }
+    - { title: Backups and security, url: /guides/backup-and-security.html }
+    - { title: API reference, url: /API.html }

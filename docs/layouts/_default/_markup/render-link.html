@@ -1,0 +1,14 @@
+{{- /* Links between Markdown files work on GitHub; here they become the page's address. A broken one stops the build. */ -}}
+{{- $href := .Destination -}}
+{{- $url := urls.Parse .Destination -}}
+{{- if and (not $url.IsAbs) (strings.HasSuffix $url.Path ".md") -}}
+  {{- $target := .Page.GetPage $url.Path -}}
+  {{- if $target -}}
+    {{- $href = $target.RelPermalink -}}
+    {{- with $url.Fragment }}{{ $href = printf "%s#%s" $href . }}{{ end -}}
+  {{- else -}}
+    {{- errorf "broken link %q in %s" .Destination .Page.File.Path -}}
+  {{- end -}}
+{{- end -}}
+<a href="{{ $href | safeURL }}">{{ .Text }}</a>
+{{- /* */ -}}

@@ -1,0 +1,14 @@
+{{ define "main" }}
+{{ $here := strings.TrimSuffix "index.html" .RelPermalink }}
+<div class="ek-wrap ek-doc">
+  <nav class="ek-doc-nav" aria-label="Guide">
+    {{ range site.Data.guide }}
+    <strong>{{ .title }}</strong>
+    {{ range .pages }}<a href="{{ .url }}"{{ if eq .url $here }} aria-current="page"{{ end }}>{{ .title }}</a>
+    {{ end }}{{ end }}
+  </nav>
+  <main class="ek-doc-body">
+    {{ .Content }}
+  </main>
+</div>
+{{ end }}
