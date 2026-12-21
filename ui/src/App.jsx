@@ -6,6 +6,7 @@ import Project from './pages/Project.jsx'
 import Settings from './pages/Settings.jsx'
 import Health from './pages/Health.jsx'
 import Setup from './pages/Setup.jsx'
+import Scripts from './pages/Scripts.jsx'
 import Button from './components/Button.jsx'
 
 // Addresses live after the #, so the server only ever serves one page.
@@ -36,12 +37,13 @@ export default function App() {
   if (!signedIn) return <SignIn onSignedIn={() => setSignedIn(true)} />
 
   const [section, name, tab, sub, view] = route
-  const at = ['settings', 'health', 'setup'].includes(section) ? section : 'projects'
+  const at = ['settings', 'health', 'setup', 'scripts'].includes(section) ? section : 'projects'
   return <>
     <header className="bar">
       <a className="brand" href="#/">Sethu</a>
       <nav aria-label="Main">
         <a href="#/" aria-current={at === 'projects' ? 'page' : undefined}>Projects</a>
+        <a href="#/scripts" aria-current={at === 'scripts' ? 'page' : undefined}>Scripts</a>
         <a href="#/setup" aria-current={at === 'setup' ? 'page' : undefined}>Setup</a>
         <a href="#/health" aria-current={at === 'health' ? 'page' : undefined}>Health</a>
         <a href="#/settings" aria-current={at === 'settings' ? 'page' : undefined}>Settings</a>
@@ -50,7 +52,8 @@ export default function App() {
       <Button variant="text" onClick={signOut}>Sign out</Button>
     </header>
     <main>
-      {at === 'setup' ? <Setup failed={failed} />
+      {at === 'scripts' ? <Scripts failed={failed} />
+        : at === 'setup' ? <Setup failed={failed} />
         : at === 'settings' ? <Settings failed={failed} />
         : at === 'health' ? <Health failed={failed} />
           : section === 'projects' && name ? <Project key={name} name={name} tab={tab || 'activity'} sub={sub || ''} view={view || ''} failed={failed} />

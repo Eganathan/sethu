@@ -1,6 +1,7 @@
 import MessageField from './MessageField.jsx'
+import ScriptFields from './ScriptFields.jsx'
 
-export default function HandlerFields({ handler, setHandler, callback, setCallback, message, setMessage, period, setPeriod, context, check, setCheck }) {
+export default function HandlerFields({ handler, setHandler, callback, setCallback, message, setMessage, period, setPeriod, context, check, setCheck, script, setScript }) {
   return <>
     <label>What to do with it
       <select value={handler} onChange={e => setHandler(e.target.value)}>
@@ -9,8 +10,10 @@ export default function HandlerFields({ handler, setHandler, callback, setCallba
         <option value="telegram">Tell me on Telegram</option>
         {setPeriod && <option value="report">Send a server status report</option>}
         {setCheck && <option value="check">Check a page is up</option>}
+        <option value="script">Run a script on the server</option>
       </select>
     </label>
+    {handler === 'script' && <ScriptFields script={script} setScript={setScript} message={message} setMessage={setMessage} failed={context.failed} />}
     {handler === 'check' && <>
       <label>Page to open<input type="url" value={callback} onChange={e => setCallback(e.target.value)} placeholder="https://example.com" required /></label>
       <label>It must contain (optional)<input value={check.expect} onChange={e => setCheck({ ...check, expect: e.target.value })} maxLength={200} /></label>

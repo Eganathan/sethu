@@ -21,13 +21,15 @@ type jobView struct {
 	Period      string `json:"period,omitempty"`
 	Expect      string `json:"expect,omitempty"`
 	MaxSeconds  int    `json:"max_seconds,omitempty"`
+	Script      string `json:"script,omitempty"`
+	SendOutput  bool   `json:"send_output,omitempty"`
 	NextRunAt   string `json:"next_run_at,omitempty"`
 	LastFiredAt string `json:"last_fired_at,omitempty"`
 }
 
 func (p *Platform) viewJob(j config.Job) jobView {
 	v := jobView{ID: j.ID, Project: j.Project, Schedule: j.Schedule, Handler: j.Handler,
-		CallbackURL: j.CallbackURL, Message: j.Message, MissedRun: j.MissedRun, Paused: j.Paused, Timezone: j.Timezone, Period: j.Period, Expect: j.Expect, MaxSeconds: j.MaxSeconds}
+		CallbackURL: j.CallbackURL, Message: j.Message, MissedRun: j.MissedRun, Paused: j.Paused, Timezone: j.Timezone, Period: j.Period, Expect: j.Expect, MaxSeconds: j.MaxSeconds, Script: j.Script, SendOutput: j.SendOutput}
 	if c, err := parseSchedule(j.Schedule, j.Timezone); err == nil && !j.Paused {
 		if next := c.Next(time.Now()); !next.IsZero() {
 			v.NextRunAt = next.Format(time.RFC3339)
@@ -129,11 +131,13 @@ type jobInput struct {
 	Period      *string `json:"period"`
 	Expect      *string `json:"expect"`
 	MaxSeconds  *int    `json:"max_seconds"`
+	Script      *string `json:"script"`
+	SendOutput  *bool   `json:"send_output"`
 }
 
 func (in jobInput) apply(j *config.Job) {
 	for from, to := range map[*string]*string{in.Schedule: &j.Schedule, in.Handler: &j.Handler,
-		in.CallbackURL: &j.CallbackURL, in.MissedRun: &j.MissedRun, in.Message: &j.Message, in.Period: &j.Period, in.Expect: &j.Expect} {
+		in.CallbackURL: &j.CallbackURL, in.MissedRun: &j.MissedRun, in.Message: &j.Message, in.Period: &j.Period, in.Expect: &j.Expect, in.Script: &j.Script} {
 		if from != nil {
 			*to = *from
 		}
@@ -146,6 +150,9 @@ func (in jobInput) apply(j *config.Job) {
 	}
 	if in.MaxSeconds != nil {
 		j.MaxSeconds = *in.MaxSeconds
+	}
+	if in.SendOutput != nil {
+		j.SendOutput = *in.SendOutput
 	}
 }
 
@@ -167,6 +174,9 @@ func (p *Platform) createJob(w http.ResponseWriter, r *http.Request) {
 }
 
 func (p *Platform) saveJob(w http.ResponseWriter, r *http.Request, j config.Job, create bool) {
+	if !p.scriptKnown(w, r, j.Handler, j.Script) {
+		return
+	}
 	j.Message = clip(j.Message, 1000)
 	if _, ok := p.checkSchedule(w, r, j.Schedule, j.Timezone); !ok {
 		return

@@ -4,6 +4,7 @@ import Button from '../../components/Button.jsx'
 import Confirm from '../../components/Confirm.jsx'
 import FormDialog from '../../components/FormDialog.jsx'
 import HandlerFields from './HandlerFields.jsx'
+import useLoad from '../../components/useLoad.js'
 import { when } from '../../util.js'
 import { days, describe, read, write, zones } from '../../schedule.js'
 
@@ -13,7 +14,7 @@ const examples = [
 ]
 const wait = ms => new Promise(done => setTimeout(done, ms))
 
-export default function Jobs({ path, jobs, failed, reload }) {
+export default function Jobs({ path, project, jobs, failed, reload }) {
   const [editing, setEditing] = useState(null)
   const [deleting, setDeleting] = useState('')
   const [results, setResults] = useState({})
@@ -60,6 +61,7 @@ export default function Jobs({ path, jobs, failed, reload }) {
         <span>{describe(j.schedule, j.timezone)}</span>
         {j.handler === 'report' && <span className="muted">status report</span>}
         {j.handler === 'check' && <span className="muted">checks {j.callback_url}</span>}
+        {j.handler === 'script' && <span className="muted">runs {j.script}</span>}
         {j.paused ? <span className="warn">Paused</span> : <span className="muted">Next: {when(j.next_run_at)}</span>}
         <span className="muted">Last: {when(j.last_fired_at)}</span>
         <span className="actions end">
@@ -74,12 +76,27 @@ export default function Jobs({ path, jobs, failed, reload }) {
     </ul>
     {editing && <Form base={base} path={path} job={editing} failed={failed} onClose={() => setEditing(null)}
       onSaved={async () => { await reload(); setEditing(null); setMessage('') }} />}
-    {deleting && <Confirm title={`Delete ${deleting}?`} failed={failed} onCancel={() => setDeleting('')} onConfirm={async () => {
-      await api(`${base}/${deleting}`, { method: 'DELETE' })
-      await reload()
-      setDeleting('')
-    }}><p>It will not run again. Its past events stay.</p></Confirm>}
+    {deleting && <DeleteJob base={base} job={jobs.find(j => j.id === deleting)} project={project} failed={failed}
+      onClose={() => setDeleting('')} onDone={async () => { await reload(); setDeleting('') }} />}
   </>
+}
+
+// A script is offered for deletion only when nothing else uses it and the
+// server lets the browser write scripts.
+function DeleteJob({ base, job, project, failed, onClose, onDone }) {
+  const { data } = useLoad('/scripts', failed)
+  const [also, setAlso] = useState(false)
+  const users = data?.scripts.find(s => s.name === job?.script)?.used_by || []
+  const offer = job?.handler === 'script' && data?.editing && users.length === 1 && users[0] === `${project} / ${job.id}`
+
+  return <Confirm title={`Delete ${job?.id}?`} failed={failed} onCancel={onClose} onConfirm={async () => {
+    await api(`${base}/${job.id}`, { method: 'DELETE' })
+    if (also) await api(`/scripts/${job.script}`, { method: 'DELETE' })
+    await onDone()
+  }}>
+    <p>It will not run again. Its past events stay.</p>
+    {offer && <label className="check"><input type="checkbox" checked={also} onChange={e => setAlso(e.target.checked)} /> Also delete the script {job.script}</label>}
+  </Confirm>
 }
 
 function Result({ event }) {
@@ -102,6 +119,7 @@ function Form({ base, path, job, failed, onClose, onSaved }) {
   const [callback, setCallback] = useState(job.callback_url || '')
   const [message, setMessage] = useState(job.message || '')
   const [period, setPeriod] = useState(job.period || 'day')
+  const [script, setScript] = useState({ script: job.script || '', send_output: !!job.send_output })
   const [check, setCheck] = useState({ expect: job.expect || '', max_seconds: job.max_seconds || 0 })
   const [preview, setPreview] = useState({ next: [], error: '' })
   const schedule = when_.kind === 'custom' ? custom : write(when_)
@@ -124,7 +142,7 @@ function Form({ base, path, job, failed, onClose, onSaved }) {
   }, [schedule, zone, failed])
 
   return <FormDialog title={isNew ? 'New cron job' : `Edit ${job.id}`} failed={failed} onClose={onClose} onSubmit={async () => {
-    const body = { schedule, timezone: zone || '', missed_run: missed, handler, callback_url: handler === 'http_callback' || handler === 'check' ? callback : '', ...(handler === 'check' ? check : { expect: '', max_seconds: 0 }), message: handler === 'telegram' || handler === 'report' ? message : '', period: handler === 'report' ? period : '' }
+    const body = { schedule, timezone: zone || '', missed_run: missed, handler, callback_url: handler === 'http_callback' || handler === 'check' ? callback : '', ...(handler === 'check' ? check : { expect: '', max_seconds: 0 }), message: ['telegram', 'report', 'script'].includes(handler) ? message : '', ...(handler === 'script' ? script : { script: '', send_output: false }), period: handler === 'report' ? period : '' }
     await api(isNew ? base : `${base}/${job.id}`, { method: isNew ? 'POST' : 'PATCH', body: isNew ? { id, ...body } : body })
     await onSaved()
   }}>
@@ -173,6 +191,6 @@ function Form({ base, path, job, failed, onClose, onSaved }) {
         <option value="catch_up">Run once when it is back</option>
       </select>
     </label>
-    <HandlerFields handler={handler} setHandler={setHandler} callback={callback} setCallback={setCallback} message={message} setMessage={setMessage} period={period} setPeriod={setPeriod} context={{ path, name: id, failed }} check={check} setCheck={setCheck} />
+    <HandlerFields handler={handler} setHandler={setHandler} callback={callback} setCallback={setCallback} message={message} setMessage={setMessage} period={period} setPeriod={setPeriod} context={{ path, name: id, failed }} check={check} setCheck={setCheck} script={script} setScript={setScript} />
   </FormDialog>
 }

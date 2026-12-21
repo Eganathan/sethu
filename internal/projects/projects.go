@@ -33,7 +33,7 @@ var (
 var namePattern = regexp.MustCompile(`^[a-z][a-z0-9-]{1,39}$`)
 
 // Reserved names would collide with the platform's own addresses.
-var reserved = []string{"projects", "events", "jobs", "metrics", "me", "cron", "system", "settings", "backup", "owner", "telegram"}
+var reserved = []string{"projects", "events", "jobs", "metrics", "me", "cron", "system", "settings", "backup", "owner", "telegram", "scripts"}
 
 // ValidName is the rule for the names of projects, webhooks and jobs.
 func ValidName(name string) bool { return namePattern.MatchString(name) }

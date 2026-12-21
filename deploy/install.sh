@@ -94,6 +94,9 @@ if [ -x "$DIR/sethu" ]; then
 else
   say "Installing Sethu $NEW in $DIR"
 fi
+# Scripts that jobs and webhooks can run. Sethu reads them; only root writes,
+# unless you choose to allow editing from the browser.
+[ -d "$DIR/scripts" ] || install -d -o root -g sethu -m 750 "$DIR/scripts"
 install -m 755 "$TMP/sethu" "$DIR/sethu"
 ln -sf "$DIR/sethu" /usr/local/bin/sethu
 if [ ! -f "$DIR/config.json" ]; then

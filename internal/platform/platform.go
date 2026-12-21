@@ -12,6 +12,7 @@ import (
 	"log/slog"
 	"net/http"
 	neturl "net/url"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -68,10 +69,11 @@ type Platform struct {
 	Client   *http.Client // for http_callback handlers
 	Quota    int64        // bytes a project's store may hold
 	// TelegramAPI is the bot API's address; tests point it elsewhere.
-	TelegramAPI string
-	lastBackup  atomic.Pointer[backupNote]
-	alerts      alerts
-	commands    commandState
+	TelegramAPI   string
+	ScriptTimeout time.Duration
+	lastBackup    atomic.Pointer[backupNote]
+	alerts        alerts
+	commands      commandState
 
 	failures rateWindow // wrong keys in the current minute
 	meter    meter
@@ -96,7 +98,7 @@ type rateWindow struct {
 
 func New(cfg config.Config, st *store.Store, prj *projects.Store, defs *definitions.Store) *Platform {
 	p := &Platform{Cfg: cfg, Store: st, Projects: prj, Defs: defs, Log: slog.Default(),
-		Client: &http.Client{Timeout: 10 * time.Second}, Quota: StoreQuotaBytes, TelegramAPI: "https://api.telegram.org",
+		Client: &http.Client{Timeout: 10 * time.Second}, Quota: StoreQuotaBytes, TelegramAPI: "https://api.telegram.org", ScriptTimeout: ScriptTimeout,
 		started: time.Now(), wake: make(chan struct{}, 1),
 		alerts: alerts{sent: map[string]time.Time{}, skipped: map[string]int{}, failing: map[string]bool{}}}
 	p.Resolver = auth.Resolver{Store: st, Identities: cfg.Identities}
@@ -168,11 +170,13 @@ func (p *Platform) worker(ctx context.Context) {
 
 func (p *Platform) handle(ctx context.Context, ev store.Event) {
 	handler, callback, message, period := "log", "", "", ""
+	script, sendOutput := "", false
 	// A definition only applies to its own project: a name freed and taken by
 	// another project must not receive the old one's events.
 	if ev.Type == "webhook" {
 		if ep, ok := p.Defs.Webhook(ev.Source); ok && ep.Project == ev.Project {
 			handler, callback, message = ep.Handler, ep.CallbackURL, ep.Message
+			script, sendOutput = ep.Script, ep.SendOutput
 			if pass, why := wanted(ep, ev.Payload); !pass {
 				handler = "skip"
 				if err := p.Store.SetOutput(ev.ID, why); err != nil {
@@ -182,10 +186,13 @@ func (p *Platform) handle(ctx context.Context, ev store.Event) {
 		}
 	} else if job, ok := p.Defs.Job(ev.Source); ok && job.Project == ev.Project {
 		handler, callback, message, period = job.Handler, job.CallbackURL, job.Message, job.Period
+		script, sendOutput = job.Script, job.SendOutput
 	}
 	var err error
 	switch handler {
 	case "skip": // recorded, and nothing else to do
+	case "script":
+		err = p.scripted(ctx, ev, script, message, sendOutput)
 	case "http_callback":
 		err = p.callback(ctx, callback, ev)
 	case "telegram":
@@ -209,7 +216,11 @@ func (p *Platform) handle(ctx context.Context, ev store.Event) {
 		p.trim(ev.Project)
 		return
 	}
-	dead, ferr := p.Store.Fail(ev.ID, ev.Attempts, p.Cfg.MaxAttempts, err.Error())
+	attempts := p.Cfg.MaxAttempts
+	if handler == "script" {
+		attempts = 1 // a script may not be safe to run twice; replay it by hand
+	}
+	dead, ferr := p.Store.Fail(ev.ID, ev.Attempts, attempts, err.Error())
 	if ferr != nil {
 		p.Log.Error("fail-record", "id", ev.ID, "err", ferr)
 	}
@@ -247,6 +258,36 @@ func (p *Platform) report(ctx context.Context, ev store.Event, heading, period s
 		return err
 	}
 	return send
+}
+
+// scripted runs a script, keeps what it printed and, if asked, sends it.
+func (p *Platform) scripted(ctx context.Context, ev store.Event, script, heading string, send bool) error {
+	output, err := p.runScript(ctx, script, ev)
+	if serr := p.Store.SetOutput(ev.ID, output); serr != nil {
+		p.Log.Error("output", "err", serr)
+	}
+	if err != nil {
+		if output != "" {
+			err = fmt.Errorf("%w: %s", err, clip(lastLines(output, 3), 200))
+		}
+		return err
+	}
+	if !send || output == "" {
+		return nil
+	}
+	if heading != "" {
+		head, _ := p.render(heading, ev)
+		output = head + "\n\n" + output
+	}
+	if err := p.sendMessage(ctx, ev.Project, output); err != nil {
+		return fmt.Errorf("it ran, but: %w", err)
+	}
+	return nil
+}
+
+func lastLines(s string, n int) string {
+	lines := strings.Split(s, "\n")
+	return strings.Join(lines[max(len(lines)-n, 0):], " / ")
 }
 
 // trim holds a project's event history to its bounds as events finish, so a

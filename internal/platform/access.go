@@ -21,7 +21,7 @@ func dataPath(path string) (version int, project, table string, ok bool) {
 		return 0, "", "", false
 	}
 	switch m[2] { // reserved project names
-	case "projects", "events", "jobs", "metrics", "me", "cron", "system", "settings", "backup", "owner", "telegram":
+	case "projects", "events", "jobs", "metrics", "me", "cron", "system", "settings", "backup", "owner", "telegram", "scripts":
 		return 0, "", "", false
 	}
 	version, _ = strconv.Atoi(m[1][1:])

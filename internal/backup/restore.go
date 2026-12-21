@@ -9,10 +9,13 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
 )
+
+var scriptName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`)
 
 // The files a backup holds besides the database.
 var definitionFiles = []string{"projects.json", "definitions.json", "secrets.json"}
@@ -54,7 +57,18 @@ func Restore(data []byte, passphrase, dir, dbName string) (aside string, err err
 		}
 	}
 	for _, name := range names {
-		if err := os.Rename(filepath.Join(staged, name), filepath.Join(dir, name)); err != nil {
+		target := filepath.Join(dir, name)
+		if strings.HasPrefix(name, "scripts/") {
+			for _, folder := range []string{filepath.Dir(target), filepath.Join(aside, "scripts")} {
+				if err := os.MkdirAll(folder, 0o750); err != nil {
+					return aside, err
+				}
+			}
+			if err := os.Rename(target, filepath.Join(aside, name)); err != nil && !os.IsNotExist(err) {
+				return aside, err
+			}
+		}
+		if err := os.Rename(filepath.Join(staged, name), target); err != nil {
 			return aside, err
 		}
 	}
@@ -81,7 +95,14 @@ func unpack(data []byte, dir, dbName string) ([]string, error) {
 			return nil, fmt.Errorf("the backup is damaged: %w", err)
 		}
 		name := head.Name
+		script, isScript := strings.CutPrefix(name, "scripts/")
+		mode := os.FileMode(0o600)
 		switch {
+		case isScript && head.Typeflag == tar.TypeReg && head.Size <= maxFile && scriptName.MatchString(script):
+			mode = 0o750
+			if err := os.MkdirAll(filepath.Join(dir, "scripts"), 0o750); err != nil {
+				return nil, err
+			}
 		case name != filepath.Base(name) || head.Typeflag != tar.TypeReg || head.Size > maxFile:
 			return nil, fmt.Errorf("the backup holds something unexpected: %q", head.Name)
 		case strings.HasSuffix(name, ".db") && !database:
@@ -89,7 +110,7 @@ func unpack(data []byte, dir, dbName string) ([]string, error) {
 		case !slices.Contains(definitionFiles, name):
 			return nil, fmt.Errorf("the backup holds something unexpected: %q", head.Name)
 		}
-		f, err := os.OpenFile(filepath.Join(dir, name), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+		f, err := os.OpenFile(filepath.Join(dir, name), os.O_CREATE|os.O_EXCL|os.O_WRONLY, mode)
 		if err != nil {
 			return nil, err
 		}

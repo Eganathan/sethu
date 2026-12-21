@@ -20,12 +20,14 @@ type webhookView struct {
 	OnlyField   string `json:"only_field,omitempty"`
 	OnlyValue   string `json:"only_value,omitempty"`
 	Verify      string `json:"verify"`
+	Script      string `json:"script,omitempty"`
+	SendOutput  bool   `json:"send_output,omitempty"`
 	Ready       bool   `json:"ready"` // false: it has no secret, so refuses everything
 }
 
 func viewWebhook(e config.Endpoint, secret string) webhookView {
 	return webhookView{Name: e.Name, Path: "/hooks/" + e.Name, Handler: e.Handler, CallbackURL: e.CallbackURL,
-		Message: e.Message, OnlyField: e.OnlyField, OnlyValue: e.OnlyValue, Verify: e.VerifyMode(), Ready: secret != "" || e.VerifyMode() == "none"}
+		Message: e.Message, OnlyField: e.OnlyField, OnlyValue: e.OnlyValue, Script: e.Script, SendOutput: e.SendOutput, Verify: e.VerifyMode(), Ready: secret != "" || e.VerifyMode() == "none"}
 }
 
 func (p *Platform) webhookViews(project string) []webhookView {
@@ -75,6 +77,8 @@ func (p *Platform) createWebhook(w http.ResponseWriter, r *http.Request) {
 		OnlyField   string `json:"only_field"`
 		OnlyValue   string `json:"only_value"`
 		Verify      string `json:"verify"`
+		Script      string `json:"script"`
+		SendOutput  bool   `json:"send_output"`
 	}
 	if !p.decode(w, r, &in, 4096) {
 		return
@@ -84,7 +88,11 @@ func (p *Platform) createWebhook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	e := config.Endpoint{Name: in.Name, Project: name, Handler: in.Handler, CallbackURL: in.CallbackURL, Message: clip(in.Message, 1000), Verify: in.Verify,
-		OnlyField: clip(strings.TrimSpace(in.OnlyField), 100), OnlyValue: clip(in.OnlyValue, 200)}
+		OnlyField: clip(strings.TrimSpace(in.OnlyField), 100), OnlyValue: clip(in.OnlyValue, 200),
+		Script: in.Script, SendOutput: in.SendOutput}
+	if !p.scriptKnown(w, r, e.Handler, e.Script) {
+		return
+	}
 	if err := p.Defs.PutWebhook(e, true); err != nil {
 		p.failed(w, r, err)
 		return
@@ -114,6 +122,8 @@ func (p *Platform) updateWebhook(w http.ResponseWriter, r *http.Request) {
 		OnlyField   *string `json:"only_field"`
 		OnlyValue   *string `json:"only_value"`
 		Verify      *string `json:"verify"`
+		Script      *string `json:"script"`
+		SendOutput  *bool   `json:"send_output"`
 	}
 	if !p.decode(w, r, &in, 4096) {
 		return
@@ -132,6 +142,11 @@ func (p *Platform) updateWebhook(w http.ResponseWriter, r *http.Request) {
 	}
 	if in.OnlyValue != nil {
 		e.OnlyValue = clip(*in.OnlyValue, 200)
+	}
+	set(&e.Script, in.Script)
+	set(&e.SendOutput, in.SendOutput)
+	if (in.Handler != nil || in.Script != nil) && !p.scriptKnown(w, r, e.Handler, e.Script) {
+		return
 	}
 	// A different way of proving the sender needs a new secret.
 	changed := in.Verify != nil && *in.Verify != e.VerifyMode()

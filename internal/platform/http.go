@@ -106,6 +106,11 @@ func (p *Platform) ownerRoutes(mux *http.ServeMux) {
 		"POST /api/v1/telegram/commands":                                   p.enableCommands,
 		"DELETE /api/v1/telegram/commands":                                 p.disableCommands,
 		"POST /api/v1/telegram/senders":                                    p.telegramSenders,
+		"GET /api/v1/scripts":                                              p.listScripts,
+		"POST /api/v1/scripts/{script}/run":                                p.testScript,
+		"GET /api/v1/scripts/{script}":                                     p.readScript,
+		"PUT /api/v1/scripts/{script}":                                     p.writeScript,
+		"DELETE /api/v1/scripts/{script}":                                  p.deleteScript,
 		"POST /api/v1/owner/key":                                           p.rotateOwner,
 		"DELETE /api/v1/owner/key-file":                                    p.removeKeyFile,
 	} {

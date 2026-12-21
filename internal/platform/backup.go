@@ -37,6 +37,11 @@ func (p *Platform) writeBackup(w io.Writer) error {
 			return err // the archive is left broken, so it fails to unpack
 		}
 	}
+	for _, name := range p.scripts() {
+		if err := addAs(archive, filepath.Join(p.scriptsDir(), name), "scripts/"+name); err != nil {
+			return err
+		}
+	}
 	if err := archive.Close(); err != nil {
 		return err
 	}
@@ -45,6 +50,10 @@ func (p *Platform) writeBackup(w io.Writer) error {
 
 // addFile adds one file under its own name; a file not there yet is skipped.
 func addFile(archive *tar.Writer, path string) error {
+	return addAs(archive, path, filepath.Base(path))
+}
+
+func addAs(archive *tar.Writer, path, name string) error {
 	f, err := os.Open(path)
 	if os.IsNotExist(err) {
 		return nil
@@ -57,7 +66,7 @@ func addFile(archive *tar.Writer, path string) error {
 	if err != nil {
 		return err
 	}
-	if err := archive.WriteHeader(&tar.Header{Name: filepath.Base(path), Mode: 0o600, Size: info.Size(), ModTime: info.ModTime()}); err != nil {
+	if err := archive.WriteHeader(&tar.Header{Name: name, Mode: 0o600, Size: info.Size(), ModTime: info.ModTime()}); err != nil {
 		return err
 	}
 	_, err = io.Copy(archive, f)

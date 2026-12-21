@@ -25,6 +25,8 @@ type Endpoint struct {
 	// OnlyValue for anything to be done; with no value it must just be there.
 	OnlyField   string `json:"only_field,omitempty"`
 	OnlyValue   string `json:"only_value,omitempty"`
+	Script      string `json:"script,omitempty"`      // for the script handler
+	SendOutput  bool   `json:"send_output,omitempty"` // and whether to report it
 	CallbackURL string `json:"callback_url,omitempty"`
 	Message     string `json:"message,omitempty"` // for the telegram handler
 }
@@ -43,6 +45,8 @@ type Job struct {
 	Period      string `json:"period,omitempty"`      // for the report handler: day, week or month
 	Expect      string `json:"expect,omitempty"`      // for the check handler: text the page must have
 	MaxSeconds  int    `json:"max_seconds,omitempty"` // and how slow it may be
+	Script      string `json:"script,omitempty"`      // for the script handler
+	SendOutput  bool   `json:"send_output,omitempty"` // send what it prints to Telegram
 }
 
 // VerifyMode is Verify with its default filled in.
@@ -64,11 +68,16 @@ type Identity struct {
 }
 
 type Config struct {
-	Addr        string `json:"addr"`             // default 127.0.0.1:3000 (TLS terminated in front)
-	DBPath      string `json:"db_path"`          // default sethu.db
-	Workers     int    `json:"workers"`          // bounded parallelism, default 2
-	UIDir       string `json:"ui_dir,omitempty"` // built UI, served at /ui/; empty for none
-	MaxAttempts int    `json:"max_attempts"`     // default 5, then dead-letter
+	Addr    string `json:"addr"`             // default 127.0.0.1:3000 (TLS terminated in front)
+	DBPath  string `json:"db_path"`          // default sethu.db
+	Workers int    `json:"workers"`          // bounded parallelism, default 2
+	UIDir   string `json:"ui_dir,omitempty"` // built UI, served at /ui/; empty for none
+	// ScriptsDir holds the scripts jobs and webhooks can run; beside the
+	// database by default. ScriptEditing lets the UI write them: off unless the
+	// server's owner turns it on here.
+	ScriptsDir    string `json:"scripts_dir,omitempty"`
+	ScriptEditing bool   `json:"allow_script_editing,omitempty"`
+	MaxAttempts   int    `json:"max_attempts"` // default 5, then dead-letter
 	// FirebaseProject enables Firebase ID-token verification when set.
 	FirebaseProject string     `json:"firebase_project,omitempty"`
 	Endpoints       []Endpoint `json:"endpoints"`
@@ -97,6 +106,12 @@ func Load(path string) (Config, error) {
 	}
 	if v := os.Getenv("SETHU_UI_DIR"); v != "" {
 		cfg.UIDir = v
+	}
+	if v := os.Getenv("SETHU_SCRIPTS_DIR"); v != "" {
+		cfg.ScriptsDir = v
+	}
+	if os.Getenv("SETHU_SCRIPT_EDITING") == "1" {
+		cfg.ScriptEditing = true
 	}
 	if v := os.Getenv("SETHU_DB"); v != "" {
 		cfg.DBPath = v

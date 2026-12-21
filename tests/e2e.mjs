@@ -31,7 +31,7 @@ const bot = http.createServer((req, res) => {
     res.end('{"ok":true}')
   })
 }).listen(38460, '127.0.0.1')
-const server = spawn(dir + 'sethu', ['-config', 'config.json'], { cwd: dir, env: { ...process.env, SETHU_GITHUB_SECRET: 'e2e-secret', SETHU_TELEGRAM_API: 'http://127.0.0.1:38460' }, stdio: 'ignore' })
+const server = spawn(dir + 'sethu', ['-config', 'config.json'], { cwd: dir, env: { ...process.env, SETHU_SCRIPT_EDITING: '1', SETHU_GITHUB_SECRET: 'e2e-secret', SETHU_TELEGRAM_API: 'http://127.0.0.1:38460' }, stdio: 'ignore' })
 const chrome = spawn(chromePath,
   ['--headless=new', '--disable-gpu', '--no-proxy-server', '--remote-debugging-port=38455', `--user-data-dir=${dir}chrome`, 'about:blank'], { stdio: 'ignore' })
 const sleep = ms => new Promise(r => setTimeout(r, ms))
@@ -132,6 +132,10 @@ try {
   await click('Delete', 'status'); await click('Delete'); await see('No cron jobs'); step('cron: a status report, shown on run')
   await click('New job'); await fill('Name', 'up'); await fill('How often', 'minutes'); await fill('What to do', 'check'); await fill('Page to open', base + '/healthz'); await fill('It must contain', 'ok'); await click('Save'); await click('Run now', 'up'); await see('200 in')
   await click('Delete', 'up'); await click('Delete'); await see('No cron jobs'); step('cron: a page check')
+  await click('Scripts'); await see('No scripts yet'); await click('New script'); await fill('Name', 'hello'); await fill('Script', '#!/bin/sh\necho hello-from-script\n'); await click('Save'); await see('not used'); await click('Test', 'hello'); await see('hello-from-script')
+  await js(`location.hash='#/projects/demo/cron'`); await click('New job'); await fill('Name', 'scripted'); await fill('What to do', 'script'); await fill('Script', 'hello'); await click('Save'); await see('runs hello'); await click('Run now', 'scripted'); await see('hello-from-script'); await shot('15-script')
+  await click('Delete', 'scripted'); await see('Also delete the script'); await js(`document.querySelector('dialog[open] input[type=checkbox]').click()`); await click('Delete'); await see('No cron jobs'); await click('Scripts'); await see('No scripts yet'); step('scripts: write, test, run from a job, delete with it')
+  await js(`location.hash='#/projects/demo/cron'`); await see('No cron jobs')
 
   await click('Store'); await see('Nothing stored yet'); await click('New item'); await fill('Collection', 'sessions'); await fill('Key', 'user-1')
   await fill('Value', '{"name":"A"}'); await fill('Expires after', '3600'); await click('Save'); await see('user-1'); await see('expires ')

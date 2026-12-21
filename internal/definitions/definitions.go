@@ -124,7 +124,7 @@ func (s *Store) job(id string) int {
 
 func checkHandler(handler, callback string) error {
 	switch handler {
-	case "log", "telegram", "report":
+	case "log", "telegram", "report", "script":
 		return nil
 	case "http_callback", "check":
 		u, err := url.Parse(callback)
