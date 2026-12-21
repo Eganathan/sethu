@@ -35,6 +35,7 @@ type Job struct {
 	CallbackURL string `json:"callback_url,omitempty"`
 	Message     string `json:"message,omitempty"` // for the telegram handler
 	Paused      bool   `json:"paused,omitempty"`
+	Timezone    string `json:"timezone,omitempty"` // the schedule\'s zone; "" is UTC
 }
 
 // VerifyMode is Verify with its default filled in.

@@ -180,6 +180,7 @@ func (p *Platform) updateSettings(w http.ResponseWriter, r *http.Request) {
 		TelegramChat    *string   `json:"telegram_chat"`
 		BackupEvery     *string   `json:"backup_every"`
 		AlertsOff       *bool     `json:"alerts_off"`
+		Timezone        *string   `json:"timezone"`
 		TrustProxy      *bool     `json:"trust_proxy"`
 		Blocked         *[]string `json:"blocked"`
 		// Written, never read back. "" removes.
@@ -198,6 +199,7 @@ func (p *Platform) updateSettings(w http.ResponseWriter, r *http.Request) {
 	set(&s.TelegramChat, in.TelegramChat)
 	set(&s.BackupEvery, in.BackupEvery)
 	set(&s.AlertsOff, in.AlertsOff)
+	set(&s.Timezone, in.Timezone)
 	set(&s.TrustProxy, in.TrustProxy)
 	set(&s.Blocked, in.Blocked)
 	if t := in.TelegramToken; t != nil && *t != "" && !botToken.MatchString(*t) {

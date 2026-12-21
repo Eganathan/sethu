@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/Eganathan/sethu/internal/config"
 	"github.com/Eganathan/sethu/internal/jsonfile"
@@ -43,7 +44,8 @@ type file struct {
 	AlertsOff       bool     `json:"alerts_off,omitempty"`
 	// TrustProxy takes the caller's address from the proxy's X-Forwarded-For.
 	TrustProxy bool     `json:"trust_proxy,omitempty"`
-	Blocked    []string `json:"blocked,omitempty"` // addresses and ranges refused
+	Blocked    []string `json:"blocked,omitempty"`  // addresses and ranges refused
+	Timezone   string   `json:"timezone,omitempty"` // for new schedules and messages
 }
 
 type Store struct {
@@ -284,6 +286,7 @@ type Settings struct {
 	AlertsOff       bool     `json:"alerts_off"`
 	TrustProxy      bool     `json:"trust_proxy"`
 	Blocked         []string `json:"blocked"`
+	Timezone        string   `json:"timezone"`
 }
 
 func (s *Store) Settings() Settings {
@@ -292,7 +295,7 @@ func (s *Store) Settings() Settings {
 	return Settings{EventDays: s.data.EventDays, FirebaseProject: s.data.FirebaseProject,
 		AllowedSites: append([]string{}, s.data.AllowedSites...), StoreMB: s.data.StoreMB, RatePerMinute: s.data.RatePerMinute,
 		TelegramChat: s.data.TelegramChat, BackupEvery: s.data.BackupEvery, AlertsOff: s.data.AlertsOff, TrustProxy: s.data.TrustProxy,
-		Blocked: append([]string{}, s.data.Blocked...)}
+		Blocked: append([]string{}, s.data.Blocked...), Timezone: s.data.Timezone}
 }
 
 var (
@@ -316,6 +319,11 @@ func (s *Store) SetSettings(in Settings) error {
 	}
 	if in.BackupEvery != "" && in.BackupEvery != "weekly" && in.BackupEvery != "monthly" {
 		return fmt.Errorf("%w: backups are weekly, monthly or off", ErrInvalid)
+	}
+	if in.Timezone != "" {
+		if _, err := time.LoadLocation(in.Timezone); err != nil || in.Timezone == "Local" {
+			return fmt.Errorf("%w: unknown time zone %q", ErrInvalid, in.Timezone)
+		}
 	}
 	blocked := []string{}
 	for _, entry := range in.Blocked {
@@ -346,7 +354,7 @@ func (s *Store) SetSettings(in Settings) error {
 	next.EventDays, next.FirebaseProject, next.AllowedSites = in.EventDays, in.FirebaseProject, sites
 	next.StoreMB, next.RatePerMinute = in.StoreMB, in.RatePerMinute
 	next.TelegramChat, next.BackupEvery, next.AlertsOff = in.TelegramChat, in.BackupEvery, in.AlertsOff
-	next.TrustProxy, next.Blocked = in.TrustProxy, blocked
+	next.TrustProxy, next.Blocked, next.Timezone = in.TrustProxy, blocked, in.Timezone
 	return s.save(next)
 }
 

@@ -4,6 +4,7 @@ import Button from '../components/Button.jsx'
 import Confirm from '../components/Confirm.jsx'
 import Secret from '../components/Secret.jsx'
 import useLoad from '../components/useLoad.js'
+import { myZone, zones } from '../schedule.js'
 
 export default function Settings({ failed }) {
   const [asking, setAsking] = useState(false)
@@ -67,6 +68,7 @@ function ServerForm({ system, failed }) {
   const [tokenSet, setTokenSet] = useState(system.telegram_token_set)
   const [every, setEvery] = useState(settings.backup_every)
   const [alerts, setAlerts] = useState(!settings.alerts_off)
+  const [zone, setZone] = useState(settings.timezone)
   const [passphrase, setPassphrase] = useState('')
   const [passSet, setPassSet] = useState(system.passphrase_set)
   const [trust, setTrust] = useState(settings.trust_proxy)
@@ -89,7 +91,7 @@ function ServerForm({ system, failed }) {
     setMessage('')
     try {
       const { data } = await api('/settings', { method: 'PATCH', body: {
-        telegram_chat: chat.trim(), alerts_off: !alerts, backup_every: every, trust_proxy: trust, blocked: blocked.split(/[\s,]+/).filter(Boolean),
+        timezone: zone, telegram_chat: chat.trim(), alerts_off: !alerts, backup_every: every, trust_proxy: trust, blocked: blocked.split(/[\s,]+/).filter(Boolean),
         ...(token ? { telegram_token: token.trim() } : {}), ...(passphrase ? { backup_passphrase: passphrase } : {}),
         firebase_project: firebase.trim(), allowed_sites: sites.split('\n'),
         event_days: Number(days), store_mb: Number(store), rate_per_minute: Number(perMinute),
@@ -105,6 +107,12 @@ function ServerForm({ system, failed }) {
   }
 
   return <form onSubmit={save}>
+    <section className="card">
+      <h2>Time zone</h2>
+      <p className="muted">New cron jobs and the dates in messages use it. Existing jobs keep their own.</p>
+      <label>Time zone<select value={zone} onChange={e => setZone(e.target.value)}>{zones(zone).map(z => <option key={z} value={z}>{z || 'UTC'}</option>)}</select></label>
+      {zone !== myZone() && <Button onClick={() => setZone(myZone())}>Use this browser’s: {myZone()}</Button>}
+    </section>
     <section className="card">
       <h2>Sign-in for your sites</h2>
       <p className="muted">One Firebase project serves every site. Sethu checks its sign-in tokens; anyone with an account in it counts as signed in, on any of your sites.</p>

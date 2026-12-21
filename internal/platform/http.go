@@ -42,6 +42,7 @@ func (p *Platform) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/events", p.requireScope("events.read", p.listEvents))
 	mux.HandleFunc("POST /api/v1/events/{id}/replay", p.requireScope("events.write", p.replay))
 	mux.HandleFunc("DELETE /api/v1/events/{id}", p.requireScope("events.write", p.deleteEvent))
+	mux.HandleFunc("GET /api/v1/events/{id}", p.requireScope("events.read", p.getEvent))
 	mux.HandleFunc("GET /api/v1/jobs", p.requireScope("jobs.read", p.listJobs))
 	mux.HandleFunc("POST /api/v1/jobs/{id}/run", p.requireScope("jobs.run", p.runJob))
 	mux.HandleFunc("GET /api/v1/metrics", p.requireScope("ops.read", p.metrics))

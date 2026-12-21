@@ -17,14 +17,15 @@ type jobView struct {
 	Message     string `json:"message,omitempty"`
 	MissedRun   string `json:"missed_run"`
 	Paused      bool   `json:"paused"`
+	Timezone    string `json:"timezone"`
 	NextRunAt   string `json:"next_run_at,omitempty"`
 	LastFiredAt string `json:"last_fired_at,omitempty"`
 }
 
 func (p *Platform) viewJob(j config.Job) jobView {
 	v := jobView{ID: j.ID, Project: j.Project, Schedule: j.Schedule, Handler: j.Handler,
-		CallbackURL: j.CallbackURL, Message: j.Message, MissedRun: j.MissedRun, Paused: j.Paused}
-	if c, err := ParseCron(j.Schedule); err == nil && !j.Paused {
+		CallbackURL: j.CallbackURL, Message: j.Message, MissedRun: j.MissedRun, Paused: j.Paused, Timezone: j.Timezone}
+	if c, err := parseSchedule(j.Schedule, j.Timezone); err == nil && !j.Paused {
 		if next := c.Next(time.Now()); !next.IsZero() {
 			v.NextRunAt = next.Format(time.RFC3339)
 		}
@@ -57,14 +58,18 @@ func (p *Platform) runJob(w http.ResponseWriter, r *http.Request) {
 		p.fail(w, r, 404, "NOT_FOUND", "No such job.", false)
 		return
 	}
-	p.fire(job, "manual")
-	writeJSON(w, 202, envelope{Data: map[string]string{"status": "pending"}})
+	id := p.fire(job, "manual")
+	if id == "" {
+		p.fail(w, r, 500, "SERVER_ERROR", "The job could not be queued.", true)
+		return
+	}
+	writeJSON(w, 202, envelope{Data: map[string]string{"id": id, "status": "pending"}})
 }
 
 // runs returns the next n fire times, or nil for a schedule that is wrong or
 // never fires.
-func runs(schedule string, n int) ([]string, error) {
-	c, err := ParseCron(schedule)
+func runs(schedule, zone string, n int) ([]string, error) {
+	c, err := parseSchedule(schedule, zone)
 	if err != nil {
 		return nil, err
 	}
@@ -79,8 +84,8 @@ func runs(schedule string, n int) ([]string, error) {
 }
 
 // checkSchedule answers 422 for a schedule that would never run.
-func (p *Platform) checkSchedule(w http.ResponseWriter, r *http.Request, schedule string) ([]string, bool) {
-	next, err := runs(schedule, 3)
+func (p *Platform) checkSchedule(w http.ResponseWriter, r *http.Request, schedule, zone string) ([]string, bool) {
+	next, err := runs(schedule, zone, 3)
 	if err != nil {
 		p.fail(w, r, 422, "VALIDATION_FAILED", err.Error(), false)
 		return nil, false
@@ -94,12 +99,17 @@ func (p *Platform) checkSchedule(w http.ResponseWriter, r *http.Request, schedul
 
 func (p *Platform) previewCron(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Schedule string `json:"schedule"`
+		Schedule string  `json:"schedule"`
+		Timezone *string `json:"timezone"`
 	}
 	if !p.decode(w, r, &in, 1024) {
 		return
 	}
-	if next, ok := p.checkSchedule(w, r, in.Schedule); ok {
+	zone := p.Defs.Settings().Timezone
+	if in.Timezone != nil {
+		zone = *in.Timezone
+	}
+	if next, ok := p.checkSchedule(w, r, in.Schedule, zone); ok {
 		writeJSON(w, 200, envelope{Data: map[string]any{"next": next}})
 	}
 }
@@ -112,6 +122,7 @@ type jobInput struct {
 	Message     *string `json:"message"`
 	MissedRun   *string `json:"missed_run"`
 	Paused      *bool   `json:"paused"`
+	Timezone    *string `json:"timezone"`
 }
 
 func (in jobInput) apply(j *config.Job) {
@@ -123,6 +134,9 @@ func (in jobInput) apply(j *config.Job) {
 	}
 	if in.Paused != nil {
 		j.Paused = *in.Paused
+	}
+	if in.Timezone != nil {
+		j.Timezone = *in.Timezone
 	}
 }
 
@@ -136,14 +150,16 @@ func (p *Platform) createJob(w http.ResponseWriter, r *http.Request) {
 	if !p.decode(w, r, &in, 4096) {
 		return
 	}
-	j := config.Job{ID: in.ID, Project: name, Handler: "log", MissedRun: "skip"}
+	// A new job takes the server's zone and keeps it, so changing the setting
+	// later does not move it.
+	j := config.Job{ID: in.ID, Project: name, Handler: "log", MissedRun: "skip", Timezone: p.Defs.Settings().Timezone}
 	in.apply(&j)
 	p.saveJob(w, r, j, true)
 }
 
 func (p *Platform) saveJob(w http.ResponseWriter, r *http.Request, j config.Job, create bool) {
 	j.Message = clip(j.Message, 1000)
-	if _, ok := p.checkSchedule(w, r, j.Schedule); !ok {
+	if _, ok := p.checkSchedule(w, r, j.Schedule, j.Timezone); !ok {
 		return
 	}
 	if create {

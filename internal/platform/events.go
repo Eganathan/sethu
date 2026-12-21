@@ -212,10 +212,16 @@ func queryHash(f store.EventFilter) string {
 func (p *Platform) ownEvent(w http.ResponseWriter, r *http.Request) (store.Event, bool) {
 	ev, err := p.Store.EventByID(r.PathValue("id"))
 	if err != nil || p.outside(r, ev.Project) {
-		p.fail(w, r, 404, "NOT_FOUND", "No finished event with that id.", false)
+		p.fail(w, r, 404, "NOT_FOUND", "No event with that id.", false)
 		return ev, false
 	}
 	return ev, true
+}
+
+func (p *Platform) getEvent(w http.ResponseWriter, r *http.Request) {
+	if ev, ok := p.ownEvent(w, r); ok {
+		writeJSON(w, 200, envelope{Data: ev})
+	}
 }
 
 func (p *Platform) replay(w http.ResponseWriter, r *http.Request) {

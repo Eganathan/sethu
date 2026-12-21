@@ -12,6 +12,29 @@ import (
 type Cron struct {
 	minute, hour, dom, month, dow map[int]bool
 	anyDom, anyDow                bool
+	loc                           *time.Location // nil is UTC
+}
+
+// In reads the schedule in a time zone such as "Asia/Kolkata"; "" is UTC.
+func (c Cron) In(zone string) (Cron, error) {
+	if zone == "" {
+		return c, nil
+	}
+	loc, err := time.LoadLocation(zone)
+	if err != nil {
+		return c, fmt.Errorf("unknown time zone %q", zone)
+	}
+	c.loc = loc
+	return c, nil
+}
+
+// parseSchedule reads a schedule together with its zone.
+func parseSchedule(expr, zone string) (Cron, error) {
+	c, err := ParseCron(expr)
+	if err != nil {
+		return c, err
+	}
+	return c.In(zone)
 }
 
 func ParseCron(expr string) (Cron, error) {
@@ -32,7 +55,7 @@ func ParseCron(expr string) (Cron, error) {
 		sets[4][0] = true
 	}
 	return Cron{sets[0], sets[1], sets[2], sets[3], sets[4],
-		strings.HasPrefix(f[2], "*"), strings.HasPrefix(f[4], "*")}, nil
+		strings.HasPrefix(f[2], "*"), strings.HasPrefix(f[4], "*"), nil}, nil
 }
 
 func parseCronField(field string, lo, hi int) (map[int]bool, error) {
@@ -87,18 +110,27 @@ func (c Cron) day(t time.Time) bool {
 // Next returns the first fire time strictly after from (minute precision),
 // or zero for a schedule that never fires, such as 30 February.
 func (c Cron) Next(from time.Time) time.Time {
-	t := from.UTC().Truncate(time.Minute).Add(time.Minute)
+	loc := c.loc
+	if loc == nil {
+		loc = time.UTC
+	}
+	t := from.In(loc).Truncate(time.Minute).Add(time.Minute)
 	for end := t.AddDate(5, 0, 0); t.Before(end); {
+		var n time.Time
 		switch {
 		case !c.month[int(t.Month())] || !c.day(t):
-			t = time.Date(t.Year(), t.Month(), t.Day()+1, 0, 0, 0, 0, time.UTC)
+			n = time.Date(t.Year(), t.Month(), t.Day()+1, 0, 0, 0, 0, loc)
 		case !c.hour[t.Hour()]:
-			t = t.Truncate(time.Hour).Add(time.Hour)
+			n = time.Date(t.Year(), t.Month(), t.Day(), t.Hour()+1, 0, 0, 0, loc)
 		case !c.minute[t.Minute()]:
-			t = t.Add(time.Minute)
+			n = t.Add(time.Minute)
 		default:
-			return t
+			return t.UTC()
 		}
+		if !n.After(t) { // a clock change can turn a wall time back
+			n = t.Add(time.Hour)
+		}
+		t = n
 	}
 	return time.Time{}
 }

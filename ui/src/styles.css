@@ -78,3 +78,5 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ek-button-fill
 .step > div { flex-basis: 100%; }
 .step p { margin: 0 0 var(--ek-space-2); }
 ol.list { list-style: none; }
+.result { flex-basis: 100%; }
+.result pre { margin-bottom: 0; }

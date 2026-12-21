@@ -16,6 +16,7 @@ import (
 	"strings"
 	"syscall"
 	"time"
+	_ "time/tzdata" // time zones work on a server without its own list
 
 	"github.com/Eganathan/sethu/internal/auth"
 	"github.com/Eganathan/sethu/internal/backup"

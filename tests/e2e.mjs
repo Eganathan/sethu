@@ -119,11 +119,12 @@ try {
   await shot('2-webhooks')
   await click('Delete', 'bare'); await click('Delete'); await gone('nowhere'); step('webhooks: all three checks, new secret, edit, delete')
 
-  await click('Cron jobs'); await click('New job'); await fill('Name', 'nightly'); await fill('Schedule', 'wrong'); await see('want 5 fields')
-  await fill('Schedule', '30 2 * * *'); await see('Next runs'); await shot('3-job-form'); await click('Save'); await see('nightly')
+  await click('Cron jobs'); await click('New job'); await fill('Name', 'nightly'); await fill('How often', 'custom'); await fill('Schedule', 'wrong'); await see('want 5 fields')
+  await fill('How often', 'daily'); await fill('At', '02:30'); await fill('Time zone', 'Asia/Kolkata'); await see('Next runs'); await shot('3-job-form'); await click('Save'); await see('Every day at 02:30 (Asia/Kolkata)')
   await click('Pause', 'nightly'); await see('Paused'); await click('Resume', 'nightly'); await gone('Paused')
-  await click('Edit', 'nightly'); await fill('Schedule', '0 6 * * 1'); await click('Save'); await see('0 6 * * 1')
-  await click('Run now', 'nightly'); await see('is queued')
+  await click('Edit', 'nightly'); await fill('How often', 'weekly'); await fill('On', '1'); await click('Save'); await see('Mondays at 02:30')
+  await click('Duplicate', 'nightly'); await fill('Name', 'copy'); await click('Save'); await see('copy'); await click('Delete', 'copy'); await click('Delete'); await gone('copy')
+  await click('Run now', 'nightly'); await see('Ran')
   await click('Delete', 'nightly'); await click('Delete'); await see('No cron jobs'); step('cron: preview, create, pause, edit, run, delete')
 
   await click('Store'); await see('Nothing stored yet'); await click('New item'); await fill('Collection', 'sessions'); await fill('Key', 'user-1')
@@ -180,7 +181,7 @@ try {
   await click('Retire'); await click('Retire'); await see('retired'); step('table: blocked publish, version 2, retire 1')
   await click('Delete table'); await fill('Type', 'posts'); await click('Delete'); await see('No tables yet'); step('table: delete')
 
-  await click('Cron jobs'); await click('New job'); await click('Schedule help'); await click('0 9 * * 1-5'); await see('Next runs')
+  await click('Cron jobs'); await click('New job'); await fill('How often', 'custom'); await click('Examples'); await click('0 9 * * 1-5'); await see('Next runs')
   await click('Cancel'); step('cron help fills the schedule')
 
   await click('Health'); await see('Memory in use'); await see('Traffic'); await shot('6-health'); step('health page')

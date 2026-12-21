@@ -14,7 +14,7 @@ import (
 func (p *Platform) scheduler(ctx context.Context) {
 	// Missed-run policy after downtime.
 	for _, j := range p.Defs.Jobs() {
-		c, err := ParseCron(j.Schedule)
+		c, err := parseSchedule(j.Schedule, j.Timezone)
 		if err != nil || j.Paused || j.MissedRun != "catch_up" {
 			continue
 		}
@@ -32,7 +32,7 @@ func (p *Platform) scheduler(ctx context.Context) {
 			if j.Paused {
 				continue
 			}
-			c, err := ParseCron(j.Schedule)
+			c, err := parseSchedule(j.Schedule, j.Timezone)
 			if err != nil {
 				p.Log.Error("bad cron", "job", j.ID, "err", err)
 				continue
@@ -102,15 +102,16 @@ func (p *Platform) maintain(ctx context.Context) {
 	}
 }
 
-func (p *Platform) fire(job config.Job, kind string) {
-	_, _, err := p.Store.AppendEvent(store.Event{
+func (p *Platform) fire(job config.Job, kind string) string {
+	ev, _, err := p.Store.AppendEvent(store.Event{
 		Project: job.Project, Type: kind, Source: job.ID,
 		Payload: `{"job":"` + job.ID + `"}`,
 	})
 	if err != nil {
 		p.Log.Error("fire", "job", job.ID, "err", err)
-		return
+		return ""
 	}
 	_ = p.Store.SetJobLastFired(job.ID, time.Now())
 	p.Wake()
+	return ev.ID
 }

@@ -18,8 +18,9 @@ The secret is shown once. **New secret** replaces it.
 
 ## Cron jobs
 
-Five parts: minute, hour, day, month, weekday, **in UTC**. `0 9 * * *` is 09:00
-every day; the form shows the next runs and has examples.
+Choose every few minutes, daily, weekly or monthly, or write cron: minute,
+hour, day, month, weekday. Each job has a time zone (new ones take the one in
+Settings), and the form shows the next runs before you save.
 
 ## What to do with an event
 
