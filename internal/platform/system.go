@@ -139,6 +139,7 @@ func (p *Platform) system(w http.ResponseWriter, r *http.Request) {
 		"webhooks_not_ready": notReady,
 		"key_file":           p.keyFile() != "",
 		"telegram_token_set": p.Defs.Secret(telegramToken) != "",
+		"commands_on":        p.Defs.Secret(commandsSecret) != "",
 		"passphrase_set":     p.Defs.Secret(backupPassphrase) != "",
 		"last_backup":        p.lastBackup.Load(),
 		"your_address":       address,

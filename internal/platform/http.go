@@ -37,6 +37,7 @@ func (p *Platform) Handler() http.Handler {
 	p.uiRoutes(mux)
 	mux.HandleFunc("GET /healthz", p.health) // no credential, no data
 	mux.HandleFunc("POST /hooks/{endpoint}", p.ingest)
+	mux.HandleFunc("POST "+commandsPath, p.command)
 	mux.HandleFunc("POST /hooks/{endpoint}/{token}", p.ingest)
 
 	mux.HandleFunc("GET /api/v1/events", p.requireScope("events.read", p.listEvents))
@@ -101,6 +102,9 @@ func (p *Platform) ownerRoutes(mux *http.ServeMux) {
 		"POST /api/v1/telegram/test":                                       p.testTelegram,
 		"POST /api/v1/projects/{name}/telegram/test":                       p.testTelegram,
 		"POST /api/v1/projects/{name}/preview":                             p.preview,
+		"POST /api/v1/telegram/commands":                                   p.enableCommands,
+		"DELETE /api/v1/telegram/commands":                                 p.disableCommands,
+		"POST /api/v1/telegram/senders":                                    p.telegramSenders,
 		"POST /api/v1/owner/key":                                           p.rotateOwner,
 		"DELETE /api/v1/owner/key-file":                                    p.removeKeyFile,
 	} {

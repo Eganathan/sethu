@@ -25,17 +25,16 @@ const telegramLimit = 49 << 20
 
 var errNoTelegram = errors.New("Telegram is not set up: add the bot token and chat in Settings")
 
-// telegramCall posts to the bot API. The token is part of the address, so no
-// error from here may carry the address.
-func (p *Platform) telegramCall(ctx context.Context, method, contentType string, body io.Reader) error {
+// telegramResult posts to the bot API and returns its result. The token is
+// part of the address, so no error from here may carry the address.
+func (p *Platform) telegramResult(ctx context.Context, method, contentType string, body io.Reader) (json.RawMessage, error) {
 	token := p.Defs.Secret(telegramToken)
 	if token == "" {
-		return errNoTelegram
+		return nil, errNoTelegram
 	}
-	base := p.TelegramAPI
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, base+"/bot"+token+"/"+method, body)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, p.TelegramAPI+"/bot"+token+"/"+method, body)
 	if err != nil {
-		return errors.New("telegram: the token is not usable in an address")
+		return nil, errors.New("telegram: the token is not usable in an address")
 	}
 	req.Header.Set("Content-Type", contentType)
 	client := *p.Client
@@ -48,18 +47,24 @@ func (p *Platform) telegramCall(ctx context.Context, method, contentType string,
 		if errors.As(err, &u) {
 			err = u.Err
 		}
-		return fmt.Errorf("telegram could not be reached: %s", strings.ReplaceAll(err.Error(), token, "***"))
+		return nil, fmt.Errorf("telegram could not be reached: %s", strings.ReplaceAll(err.Error(), token, "***"))
 	}
 	defer resp.Body.Close()
 	var answer struct {
-		OK          bool   `json:"ok"`
-		Description string `json:"description"`
+		OK          bool            `json:"ok"`
+		Description string          `json:"description"`
+		Result      json.RawMessage `json:"result"`
 	}
-	_ = json.NewDecoder(io.LimitReader(resp.Body, 4096)).Decode(&answer)
+	_ = json.NewDecoder(io.LimitReader(resp.Body, MaxPayloadBytes)).Decode(&answer)
 	if resp.StatusCode != 200 || !answer.OK {
-		return fmt.Errorf("telegram refused (%d): %s", resp.StatusCode, answer.Description)
+		return nil, fmt.Errorf("telegram refused (%d): %s", resp.StatusCode, answer.Description)
 	}
-	return nil
+	return answer.Result, nil
+}
+
+func (p *Platform) telegramCall(ctx context.Context, method, contentType string, body io.Reader) error {
+	_, err := p.telegramResult(ctx, method, contentType, body)
+	return err
 }
 
 // chatFor is where a project's messages go: its own chat or topic, or else
@@ -96,12 +101,16 @@ func labels(project string, kinds ...string) string {
 // sendMessage labels a message and sends it to the project's chat; project ""
 // is the server itself.
 func (p *Platform) sendMessage(ctx context.Context, project, text string, kinds ...string) error {
-	chat, topic := destination(p.chatFor(project))
+	return p.sendTo(ctx, p.chatFor(project), labels(project, kinds...)+"\n"+text)
+}
+
+// sendTo sends text to a chat, or a "chat:topic".
+func (p *Platform) sendTo(ctx context.Context, to, text string) error {
+	chat, topic := destination(to)
 	if chat == "" {
 		return errNoTelegram
 	}
-	message := map[string]any{"chat_id": chat, "text": labels(project, kinds...) + "\n" + clip(text, 3500),
-		"disable_web_page_preview": true}
+	message := map[string]any{"chat_id": chat, "text": clip(text, 3600), "disable_web_page_preview": true}
 	if topic > 0 {
 		message["message_thread_id"] = topic
 	}

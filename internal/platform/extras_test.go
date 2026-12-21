@@ -28,6 +28,8 @@ type bot struct {
 	chats    []string // chat_id, with :topic when given
 	file     []byte
 	refuse   bool
+	webhook  map[string]any
+	updates  string
 }
 
 func (b *bot) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -50,6 +52,13 @@ func (b *bot) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			in.ChatID += ":" + strconv.Itoa(in.Topic)
 		}
 		b.chats = append(b.chats, in.ChatID)
+	case r.URL.Path == "/bot"+token+"/setWebhook":
+		b.webhook = map[string]any{}
+		_ = json.NewDecoder(r.Body).Decode(&b.webhook)
+	case r.URL.Path == "/bot"+token+"/deleteWebhook":
+	case r.URL.Path == "/bot"+token+"/getUpdates":
+		_, _ = w.Write([]byte(`{"ok":true,"result":` + b.updates + `}`))
+		return
 	case r.URL.Path == "/bot"+token+"/sendDocument":
 		f, _, err := r.FormFile("document")
 		if err == nil {

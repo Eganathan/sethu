@@ -147,6 +147,7 @@ function ServerForm({ system, failed }) {
       <Button onClick={() => send('/backup/send', d => d.result === 'sent' ? 'Backup sent.' : 'Reminder sent (no passphrase saved, or the file is too big).')}>Send now</Button>
       <p role="status">{note}</p>
     </section>
+    <Commands system={system} failed={failed} />
     <section className="card">
       <h2>Blocked addresses</h2>
       <p className="muted">Sethu sees your address as <code>{system.your_address}</code>. Behind a provider’s proxy, turn on the box below and check that this shows your own.</p>
@@ -167,4 +168,40 @@ function ServerForm({ system, failed }) {
       <Button type="submit" variant="primary">Save settings</Button>
     </div>
   </form>
+}
+
+// Commands lets the owner ask the bot for things, such as /status.
+function Commands({ system, failed }) {
+  const [on, setOn] = useState(system.commands_on)
+  const [user, setUser] = useState(system.settings.telegram_user || '')
+  const [senders, setSenders] = useState([])
+  const [note, setNote] = useState('')
+  const here = window.location.origin
+
+  async function act(work, done) {
+    setNote('Working…')
+    try {
+      await work()
+      setNote(done)
+    } catch (failure) {
+      setNote(failed(failure))
+    }
+  }
+
+  return <section className="card">
+    <h2>Telegram commands</h2>
+    <p className="muted">Ask your bot for <code>/status</code> or <code>/failures</code>, or <code>/run</code>, <code>/pause</code> and <code>/resume</code> a job. Only your account is answered. Save the bot token above first.</p>
+    {on ? <>
+      <p className="ok">On, for user {user}.</p>
+      <Button onClick={() => act(async () => { await api('/telegram/commands', { method: 'DELETE' }); setOn(false) }, 'Turned off.')}>Turn off</Button>
+    </> : <>
+      <label>Your Telegram user ID<input value={user} onChange={e => setUser(e.target.value.trim())} inputMode="numeric" /></label>
+      <Button onClick={() => act(async () => setSenders((await api('/telegram/senders', { method: 'POST' })).data), 'Send your bot a message first if you are not listed.')}>Find my ID</Button>
+      <div className="chips">{senders.map(s => <Button key={s.id} variant="text" onClick={() => setUser(s.id)}>{s.name} · {s.id}</Button>)}</div>
+      {!here.startsWith('https:') && <p className="warn">Telegram needs a public https address; you are on {here}.</p>}
+      <Button variant="primary" onClick={() => act(async () => { await api('/telegram/commands', { method: 'POST', body: { url: here, user_id: user } }); setOn(true) }, 'Commands are on. Try /status.')}>Turn on</Button>
+      <p className="muted">A bot delivers to one address: do not use this bot for another webhook.</p>
+    </>}
+    <p role="status">{note}</p>
+  </section>
 }

@@ -197,6 +197,7 @@ try {
   await fill('Bot token', botToken); await fill('Default chat', '-100123'); await fill('How often', 'weekly'); await fill('Passphrase', 'correct horse battery')
   await click('Save settings'); await see('one is saved'); await click('Send a test message'); await see('Sent. Look in Telegram')
   expect('test message', messages.at(-1), '#server\nSethu: Telegram is working.'); step('telegram: saved and tested')
+  await fill('Your Telegram user ID', '42'); await click('Turn on'); await see('public https address'); step('telegram: commands need https')
   await js(`location.hash='#/projects/demo/cron'`); await click('New job'); await fill('Name', 'remind'); await fill('What to do', 'telegram'); await fill('Message', 'Drink water on {weekday} {oops}'); await click('Preview'); await see('Not filled: {oops}'); await fill('Message', 'Drink water '); await click('{project}'); await click('Preview'); await see('Drink water demo'); await fill('Message', 'Drink water'); await click('Save'); await see('remind')
   await click('Run now', 'remind'); for (let i = 0; i < 40 && messages.at(-1) !== '#demo\nDrink water'; i++) await sleep(150)
   expect('job message', messages.at(-1), '#demo\nDrink water'); step('telegram: a cron job sends its message')

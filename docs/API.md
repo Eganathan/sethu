@@ -66,7 +66,8 @@ Under `/api/v1/projects/{project}/store`, with `store.read` or `store.write`.
 
 ## Webhooks
 
-`POST /hooks/{name}`, or `/hooks/{name}/{secret}` for a secret address. A
+`POST /hooks/{name}`, or `/hooks/{name}/{secret}` for a secret address
+(`/telegram/commands` receives the bot's commands). A
 signed sender puts `HMAC-SHA256(body)` in `X-Hub-Signature-256` or
 `X-Signature`; Telegram sends `X-Telegram-Bot-Api-Secret-Token`.
 

@@ -71,6 +71,7 @@ type Platform struct {
 	TelegramAPI string
 	lastBackup  atomic.Pointer[backupNote]
 	alerts      alerts
+	commands    commandState
 
 	failures rateWindow // wrong keys in the current minute
 	meter    meter
