@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { getKey, setKey } from './api.js'
 import SignIn from './pages/SignIn.jsx'
 import IconButton from './components/IconButton.jsx'
+import { helpFor } from './help.js'
 import Projects from './pages/Projects.jsx'
 import Project from './pages/Project.jsx'
 import Settings from './pages/Settings.jsx'
@@ -50,6 +51,7 @@ export default function App() {
         <a href="#/settings" aria-current={tabbed === 'settings' ? 'page' : undefined}>Settings</a>
       </nav>
       <div className="bar-icons">
+        <IconButton icon="help" label="Help for this screen (opens the guide)" href={helpFor(route)} />
         <IconButton icon={theme === 'dark' ? 'sun' : 'moon'} label={`Use the ${theme === 'dark' ? 'light' : 'dark'} theme`} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} />
         <IconButton icon="logout" label="Sign out" onClick={signOut} />
       </div>

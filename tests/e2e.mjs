@@ -243,7 +243,11 @@ try {
   await shot('16-topbar-phone')
   await js(`document.querySelector('[aria-label="Use the light theme"]').click()`); await sleep(300)
   expect('theme', await js('document.documentElement.dataset.theme'), 'light'); await shot('17-topbar-light')
-  await js(`document.querySelector('[aria-label="Sign out"]').click()`); await see('Owner key'); step('the theme and sign-out icons at the top right')
+  await js(`location.hash = '#/scripts'`); await sleep(300)
+  expect('help on scripts', await js(`document.querySelector('.bar-icons a').href`), 'https://sethu.eknath.dev/guides/scripts.html')
+  await js(`location.hash = '#/settings'`); await sleep(300)
+  expect('help on settings', await js(`document.querySelector('.bar-icons a').href`), 'https://sethu.eknath.dev/guides/')
+  await js(`document.querySelector('[aria-label="Sign out"]').click()`); await see('Owner key'); step('the help, theme and sign-out icons at the top right')
 } catch (failure) {
   console.log('FAIL ' + failure.message); process.exitCode = 1; await shot?.('fail')
 } finally {

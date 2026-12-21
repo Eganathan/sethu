@@ -87,5 +87,5 @@ ol.list { list-style: none; }
 @media (max-width: 600px) {
   .bar nav { order: 1; flex-basis: 100%; margin-right: 0; }
 }
-.icon-button { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; min-height: 40px; padding: 0; border-color: transparent; color: var(--ek-muted); }
+.icon-button { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; min-height: 40px; padding: 0; border: 1px solid transparent; border-radius: var(--ek-radius-pill); color: var(--ek-muted); }
 .icon-button:hover { color: var(--ek-text); background: var(--ek-soft); }
