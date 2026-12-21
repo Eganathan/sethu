@@ -42,7 +42,9 @@ An error is `{"error": {"code", "message", "details", "request_id",
 | `POST /api/v{n}/{project}/{table}` | create; `Idempotency-Key` makes retries safe |
 | `GET`, `PATCH`, `DELETE .../{id}` | read, change, delete; `If-Match: "r3"` is optional |
 
-Project keys need `data.read` or `data.write`.
+Project keys need `data.read` or `data.write`. A signed-in person reaches a **personal** table (their own
+rows) or a **shared** one (read all rows); anyone may read a **public** one. A
+table can refuse API keys.
 
 ## Store
 
