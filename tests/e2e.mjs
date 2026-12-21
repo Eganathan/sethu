@@ -183,6 +183,8 @@ try {
   await click('Publish…'); await see('give it a default'); await click('Cancel')
   await row(2, 'Default', 'me'); await click('Save draft'); await see('Draft saved'); await click('Publish…'); await see('Adds author'); await click('Publish'); await see('Version 2 is live')
   await click('Retire'); await click('Retire'); await see('retired'); step('table: blocked publish, version 2, retire 1')
+  await js(`location.hash='#/projects/demo/api'`); await see('Table: posts'); await see('/api/v2/demo/posts'); await see('Copy all as Markdown'); await shot('14-api-docs'); step('the API page lists the project')
+  await js(`location.hash='#/projects/demo/tables/posts'`); await see('Delete table')
   await click('Delete table'); await fill('Type', 'posts'); await click('Delete'); await see('No tables yet'); step('table: delete')
 
   await click('Cron jobs'); await click('New job'); await fill('How often', 'custom'); await click('Examples'); await click('0 9 * * 1-5'); await see('Next runs')

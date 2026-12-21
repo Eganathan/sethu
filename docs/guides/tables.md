@@ -4,7 +4,9 @@
 2. Add fields. Tick **Filter**, **Sort** or **Search** for what you will query,
    and **Unique** where a value must not repeat.
 3. **Save draft**, then **Publish**. A published version never changes.
-4. The **REST API** tab shows the address and ready `curl` commands.
+4. The **REST API** tab shows the address and ready `curl` commands. The
+   project's **API** page documents every address, field, answer and error, and
+   downloads as Markdown to hand to a teammate or an assistant.
 
 Field types: text, integer, decimal (sent as text, such as `"12.50"`),
 boolean, date, datetime, email, choice, json.

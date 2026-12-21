@@ -10,8 +10,9 @@ import Jobs from './project/Jobs.jsx'
 import Store from './project/Store.jsx'
 import Keys from './project/Keys.jsx'
 import Tables from './project/Tables.jsx'
+import ApiDocs from './project/ApiDocs.jsx'
 
-const tabs = [['activity', 'Activity'], ['tables', 'Tables'], ['store', 'Store'], ['webhooks', 'Webhooks'], ['cron', 'Cron jobs'], ['keys', 'Keys']]
+const tabs = [['activity', 'Activity'], ['tables', 'Tables'], ['store', 'Store'], ['webhooks', 'Webhooks'], ['cron', 'Cron jobs'], ['keys', 'Keys'], ['api', 'API']]
 
 export default function Project({ name, tab, sub, view, failed }) {
   const path = `/projects/${encodeURIComponent(name)}`
@@ -42,6 +43,7 @@ export default function Project({ name, tab, sub, view, failed }) {
     {tab === 'store' && <Store {...shared} collection={sub} />}
     {tab === 'keys' && <Keys {...shared} />}
     {tab === 'tables' && <Tables {...shared} table={sub} view={view} />}
+    {tab === 'api' && <ApiDocs {...shared} />}
     {dialog === 'edit' && <Edit {...shared} current={detail.project} onClose={() => setDialog('')} />}
     {dialog === 'delete' && <Delete {...shared} onClose={() => setDialog('')} />}
   </>

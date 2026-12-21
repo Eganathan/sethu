@@ -50,6 +50,7 @@ await fetch('${url}', { headers: { Authorization: \`Bearer \${token}\` } })`
       <p className="muted">List the site under Allowed websites in <a href="#/settings">Settings</a>.</p>
       <pre>{app}</pre>
     </section>}
+    <p className="muted">Fields, answers and errors for every address are on the project’s <a href={`#/projects/${project}/api`}>API</a> page.</p>
     <Button onClick={async () => {
       try {
         setMessage(`Saved ${await download(`${path}/openapi.json`, `${project}-openapi.json`)}`)

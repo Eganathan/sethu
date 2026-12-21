@@ -80,3 +80,5 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ek-button-fill
 ol.list { list-style: none; }
 .result { flex-basis: 100%; }
 .result pre { margin-bottom: 0; }
+.docs td { overflow-wrap: anywhere; }
+.docs pre { margin-bottom: var(--ek-space-2); }
