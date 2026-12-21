@@ -147,7 +147,8 @@ try {
   await click('New item'); await fill('Collection', 'other'); await fill('Key', 'x'); await fill('Value', '1'); await click('Save'); await see('other')
   await click('Delete collection'); await click('Delete'); await see('Nothing stored yet'); step('store: delete item and collection')
 
-  await click('Keys'); await click('New key'); await fill('Name', 'app'); await js(`[...document.querySelectorAll('dialog[open] label')].find(l=>l.innerText.startsWith('Read stored items')).querySelector('input').click()`); await click('Create'); await see('Shown only once'); const appKey = await secret(); await click('I have saved it')
+  await click('Keys'); await click('Create secret'); await click('Continue'); await see('Shown only once'); await click('I have saved it'); await see('are signed'); step('keys: a signing secret')
+  await click('New key'); await fill('Name', 'app'); await js(`[...document.querySelectorAll('dialog[open] label')].find(l=>l.innerText.startsWith('Read stored items')).querySelector('input').click()`); await click('Create'); await see('Shown only once'); const appKey = await secret(); await click('I have saved it')
   const store = () => fetch(base + '/api/v1/projects/demo/store', { headers: { 'X-API-Key': appKey } }).then(r => r.status)
   expect('project key', await store(), 200)
   await click('Revoke', 'app'); await click('Revoke'); await see('revoked '); expect('revoked key', await store(), 401); step('keys: create, use, revoke')

@@ -312,6 +312,9 @@ func (p *Platform) callback(ctx context.Context, url string, ev store.Event) err
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Idempotency-Key", ev.ID)
+	if secret := p.Defs.Secret(signingName(ev.Project)); secret != "" {
+		req.Header.Set(signatureHeader, sign(secret, body))
+	}
 	resp, err := p.Client.Do(req)
 	if err != nil {
 		// The address may carry a secret; keep it out of the log and alerts.

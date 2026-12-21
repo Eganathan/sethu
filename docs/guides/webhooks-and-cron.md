@@ -36,7 +36,8 @@ Settings), and the form shows the next runs before you save.
   some text or is too slow. Telegram hears when it fails and when it recovers.
 - **Record it.**
 - **Send it on** to an address of yours. It can arrive more than once: use the
-  `Idempotency-Key` header.
+  `Idempotency-Key` header. Make a **signing secret** on the project's Keys tab
+  and each one carries `X-Sethu-Signature`, `sha256=` and the HMAC of the body.
 - **Tell me on Telegram.** A message of your own can use placeholders:
   `{date}`, `{time}`, `{weekday}`, `{project}`, `{name}`, `{disk_free}`,
   `{disk_used}`, `{disk_percent}`, `{memory_used}`, `{memory_free}`,

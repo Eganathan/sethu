@@ -41,7 +41,7 @@ export default function Project({ name, tab, sub, view, failed }) {
     {tab === 'webhooks' && <Webhooks {...shared} hooks={detail.webhooks} />}
     {tab === 'cron' && <Jobs {...shared} jobs={detail.jobs} />}
     {tab === 'store' && <Store {...shared} collection={sub} />}
-    {tab === 'keys' && <Keys {...shared} />}
+    {tab === 'keys' && <Keys {...shared} signing={detail.signing} />}
     {tab === 'tables' && <Tables {...shared} table={sub} view={view} />}
     {tab === 'api' && <ApiDocs {...shared} />}
     {dialog === 'edit' && <Edit {...shared} current={detail.project} onClose={() => setDialog('')} />}

@@ -240,6 +240,11 @@ func (p *Platform) docSections(at addresses, project string) []docSection {
 			jobs = append(jobs, []string{j.ID, "POST " + at.job(project, j.ID)})
 		}
 	}
+	if p.Defs.Secret(signingName(project)) != "" {
+		sections = append(sections, docSection{Title: "Events sent to your app", Blocks: []docBlock{
+			text("Sethu signs what it sends on with this project's signing secret: %s is sha256= and the HMAC-SHA256 of the body. Check it before trusting the request, and use Idempotency-Key to ignore repeats.", signatureHeader),
+			code("import { createHmac, timingSafeEqual } from 'node:crypto'\n\nfunction fromSethu(body, header, secret) {\n  const want = 'sha256=' + createHmac('sha256', secret).update(body).digest('hex')\n  return header?.length === want.length && timingSafeEqual(Buffer.from(header), Buffer.from(want))\n}")}})
+	}
 	if len(jobs) > 1 {
 		sections = append(sections, docSection{Title: "Cron jobs", Blocks: []docBlock{
 			text("Jobs run on their schedule by themselves. A key with jobs.run can also start one."), {Table: jobs}}})

@@ -39,7 +39,7 @@ func (p *Platform) getProject(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, 200, envelope{Data: map[string]any{
-		"project": prj, "webhooks": p.webhookViews(prj.Name), "jobs": p.jobViews(prj.Name), "events": counts,
+		"project": prj, "signing": p.Defs.Secret(signingName(prj.Name)) != "", "webhooks": p.webhookViews(prj.Name), "jobs": p.jobViews(prj.Name), "events": counts,
 	}})
 }
 
@@ -87,6 +87,9 @@ func (p *Platform) deleteProject(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	err := p.Defs.DeleteProject(name)
+	if err == nil {
+		err = p.Defs.SetNamedSecret(signingName(name), "")
+	}
 	if err == nil {
 		err = p.Store.DeleteProject(name)
 	}
