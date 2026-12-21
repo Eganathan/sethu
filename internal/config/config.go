@@ -35,8 +35,10 @@ type Job struct {
 	CallbackURL string `json:"callback_url,omitempty"`
 	Message     string `json:"message,omitempty"` // for the telegram handler
 	Paused      bool   `json:"paused,omitempty"`
-	Timezone    string `json:"timezone,omitempty"` // the schedule\'s zone; "" is UTC
-	Period      string `json:"period,omitempty"`   // for the report handler: day, week or month
+	Timezone    string `json:"timezone,omitempty"`    // the schedule\'s zone; "" is UTC
+	Period      string `json:"period,omitempty"`      // for the report handler: day, week or month
+	Expect      string `json:"expect,omitempty"`      // for the check handler: text the page must have
+	MaxSeconds  int    `json:"max_seconds,omitempty"` // and how slow it may be
 }
 
 // VerifyMode is Verify with its default filled in.

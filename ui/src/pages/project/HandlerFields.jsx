@@ -1,6 +1,6 @@
 import MessageField from './MessageField.jsx'
 
-export default function HandlerFields({ handler, setHandler, callback, setCallback, message, setMessage, period, setPeriod, context }) {
+export default function HandlerFields({ handler, setHandler, callback, setCallback, message, setMessage, period, setPeriod, context, check, setCheck }) {
   return <>
     <label>What to do with it
       <select value={handler} onChange={e => setHandler(e.target.value)}>
@@ -8,8 +8,15 @@ export default function HandlerFields({ handler, setHandler, callback, setCallba
         <option value="http_callback">Send it on to an address</option>
         <option value="telegram">Tell me on Telegram</option>
         {setPeriod && <option value="report">Send a server status report</option>}
+        {setCheck && <option value="check">Check a page is up</option>}
       </select>
     </label>
+    {handler === 'check' && <>
+      <label>Page to open<input type="url" value={callback} onChange={e => setCallback(e.target.value)} placeholder="https://example.com" required /></label>
+      <label>It must contain (optional)<input value={check.expect} onChange={e => setCheck({ ...check, expect: e.target.value })} maxLength={200} /></label>
+      <label>Too slow after (seconds, optional)<input type="number" min={0} max={60} value={check.max_seconds || ''} onChange={e => setCheck({ ...check, max_seconds: Number(e.target.value) })} /></label>
+      <p className="muted">You are told on Telegram when it fails, after a few tries, and again when it works.</p>
+    </>}
     {handler === 'report' && <>
       <label>It covers
         <select value={period} onChange={e => setPeriod(e.target.value)}>

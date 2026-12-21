@@ -27,6 +27,8 @@ Settings), and the form shows the next runs before you save.
 - **Send a server status report** (cron jobs): disk, memory, database, events
   run and failed, traffic and the last backup, over a day, week or month. It
   goes to Telegram and shows under the event.
+- **Check a page** (cron jobs): open an address and fail if it errors, lacks
+  some text or is too slow. Telegram hears when it fails and when it recovers.
 - **Record it.**
 - **Send it on** to an address of yours. It can arrive more than once: use the
   `Idempotency-Key` header.

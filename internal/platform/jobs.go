@@ -19,13 +19,15 @@ type jobView struct {
 	Paused      bool   `json:"paused"`
 	Timezone    string `json:"timezone"`
 	Period      string `json:"period,omitempty"`
+	Expect      string `json:"expect,omitempty"`
+	MaxSeconds  int    `json:"max_seconds,omitempty"`
 	NextRunAt   string `json:"next_run_at,omitempty"`
 	LastFiredAt string `json:"last_fired_at,omitempty"`
 }
 
 func (p *Platform) viewJob(j config.Job) jobView {
 	v := jobView{ID: j.ID, Project: j.Project, Schedule: j.Schedule, Handler: j.Handler,
-		CallbackURL: j.CallbackURL, Message: j.Message, MissedRun: j.MissedRun, Paused: j.Paused, Timezone: j.Timezone, Period: j.Period}
+		CallbackURL: j.CallbackURL, Message: j.Message, MissedRun: j.MissedRun, Paused: j.Paused, Timezone: j.Timezone, Period: j.Period, Expect: j.Expect, MaxSeconds: j.MaxSeconds}
 	if c, err := parseSchedule(j.Schedule, j.Timezone); err == nil && !j.Paused {
 		if next := c.Next(time.Now()); !next.IsZero() {
 			v.NextRunAt = next.Format(time.RFC3339)
@@ -125,11 +127,13 @@ type jobInput struct {
 	Paused      *bool   `json:"paused"`
 	Timezone    *string `json:"timezone"`
 	Period      *string `json:"period"`
+	Expect      *string `json:"expect"`
+	MaxSeconds  *int    `json:"max_seconds"`
 }
 
 func (in jobInput) apply(j *config.Job) {
 	for from, to := range map[*string]*string{in.Schedule: &j.Schedule, in.Handler: &j.Handler,
-		in.CallbackURL: &j.CallbackURL, in.MissedRun: &j.MissedRun, in.Message: &j.Message, in.Period: &j.Period} {
+		in.CallbackURL: &j.CallbackURL, in.MissedRun: &j.MissedRun, in.Message: &j.Message, in.Period: &j.Period, in.Expect: &j.Expect} {
 		if from != nil {
 			*to = *from
 		}
@@ -139,6 +143,9 @@ func (in jobInput) apply(j *config.Job) {
 	}
 	if in.Timezone != nil {
 		j.Timezone = *in.Timezone
+	}
+	if in.MaxSeconds != nil {
+		j.MaxSeconds = *in.MaxSeconds
 	}
 }
 

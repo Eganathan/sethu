@@ -125,7 +125,7 @@ func checkHandler(handler, callback string) error {
 	switch handler {
 	case "log", "telegram", "report":
 		return nil
-	case "http_callback":
+	case "http_callback", "check":
 		u, err := url.Parse(callback)
 		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
 			return fmt.Errorf("%w: a callback needs a full http or https address", ErrInvalid)
@@ -143,8 +143,8 @@ func (s *Store) PutWebhook(e config.Endpoint, create bool) error {
 	if !slices.Contains([]string{"signature", "telegram", "address", "none"}, e.VerifyMode()) {
 		return fmt.Errorf("%w: verify must be signature, telegram or address", ErrInvalid)
 	}
-	if e.Handler == "report" {
-		return fmt.Errorf("%w: a status report is something a cron job sends", ErrInvalid)
+	if e.Handler == "report" || e.Handler == "check" {
+		return fmt.Errorf("%w: reports and page checks are things a cron job does", ErrInvalid)
 	}
 	if err := checkHandler(e.Handler, e.CallbackURL); err != nil {
 		return err
@@ -189,6 +189,9 @@ func (s *Store) PutJob(j config.Job, create bool) error {
 	}
 	if j.Period != "" && j.Period != "day" && j.Period != "week" && j.Period != "month" {
 		return fmt.Errorf("%w: a report covers a day, week or month", ErrInvalid)
+	}
+	if j.MaxSeconds < 0 || j.MaxSeconds > 60 || len(j.Expect) > 200 {
+		return fmt.Errorf("%w: a check waits at most 60 seconds, for at most 200 characters of text", ErrInvalid)
 	}
 	if j.MissedRun != "skip" && j.MissedRun != "catch_up" {
 		return fmt.Errorf("%w: missed_run must be skip or catch_up", ErrInvalid)

@@ -97,7 +97,7 @@ func New(cfg config.Config, st *store.Store, prj *projects.Store, defs *definiti
 	p := &Platform{Cfg: cfg, Store: st, Projects: prj, Defs: defs, Log: slog.Default(),
 		Client: &http.Client{Timeout: 10 * time.Second}, Quota: StoreQuotaBytes, TelegramAPI: "https://api.telegram.org",
 		started: time.Now(), wake: make(chan struct{}, 1),
-		alerts: alerts{sent: map[string]time.Time{}, skipped: map[string]int{}}}
+		alerts: alerts{sent: map[string]time.Time{}, skipped: map[string]int{}, failing: map[string]bool{}}}
 	p.Resolver = auth.Resolver{Store: st, Identities: cfg.Identities}
 	p.NewVerifier = func(id string) auth.Verifier { return &auth.FirebaseVerifier{ProjectID: id} }
 	return p
@@ -184,12 +184,20 @@ func (p *Platform) handle(ctx context.Context, ev store.Event) {
 		err = p.sendMessage(ctx, ev.Project, p.notice(message, ev))
 	case "report":
 		err = p.report(ctx, ev, message, period)
+	case "check":
+		job, _ := p.Defs.Job(ev.Source)
+		var result string
+		result, err = p.checkPage(ctx, job)
+		if serr := p.Store.SetOutput(ev.ID, result); serr != nil {
+			p.Log.Error("output", "err", serr)
+		}
 	default: // log: record only; payload never written to logs
 		p.Log.Info("event", "id", ev.ID, "project", ev.Project, "type", ev.Type, "source", ev.Source)
 	}
 	if err == nil {
 		_ = p.Store.Complete(ev.ID)
 		p.count(ev, false)
+		p.recovered(ev.Project, ev.Source)
 		p.trim(ev.Project)
 		return
 	}
