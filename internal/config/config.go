@@ -27,6 +27,7 @@ type Endpoint struct {
 	OnlyValue   string `json:"only_value,omitempty"`
 	Script      string `json:"script,omitempty"`      // for the script handler
 	SendOutput  bool   `json:"send_output,omitempty"` // and whether to report it
+	Chat        string `json:"chat,omitempty"`        // its own Telegram chat or chat:topic
 	CallbackURL string `json:"callback_url,omitempty"`
 	Message     string `json:"message,omitempty"` // for the telegram handler
 }
@@ -47,6 +48,7 @@ type Job struct {
 	MaxSeconds  int    `json:"max_seconds,omitempty"` // and how slow it may be
 	Script      string `json:"script,omitempty"`      // for the script handler
 	SendOutput  bool   `json:"send_output,omitempty"` // send what it prints to Telegram
+	Chat        string `json:"chat,omitempty"`        // its own Telegram chat or chat:topic
 }
 
 // VerifyMode is Verify with its default filled in.

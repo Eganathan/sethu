@@ -22,7 +22,7 @@ type alerts struct {
 // what was received, only what failed and why.
 // project is "" for the server's own tasks.
 func (p *Platform) alert(project, name, problem string) {
-	if p.Defs.Settings().AlertsOff || p.Defs.Secret(telegramToken) == "" || p.chatFor(project) == "" {
+	if p.Defs.Settings().AlertsOff || p.Defs.Secret(telegramToken) == "" || p.chatOf(project, name) == "" {
 		return
 	}
 	source := name
@@ -45,7 +45,7 @@ func (p *Platform) alert(project, name, problem string) {
 	if more > 0 {
 		text += fmt.Sprintf("\n(%d more since the last message)", more)
 	}
-	p.tell(project, source, text, "failure")
+	p.tell(project, name, source, text, "failure")
 }
 
 // recovered says so when something reported as failing works again.
@@ -60,18 +60,18 @@ func (p *Platform) recovered(project, name string) {
 	}
 	a.mu.Unlock()
 	if was {
-		p.tell(project, source, "Sethu: "+source+" works again.", "recovered")
+		p.tell(project, name, source, "Sethu: "+source+" works again.", "recovered")
 	}
 }
 
-func (p *Platform) tell(project, source, text, label string) {
+func (p *Platform) tell(project, name, source, text, label string) {
 	a := &p.alerts
 	a.sending.Add(1)
 	go func() { // a slow Telegram must not hold up the worker
 		defer a.sending.Done()
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
-		if err := p.sendMessage(ctx, project, text, label); err != nil {
+		if err := p.sendAbout(ctx, project, name, text, label); err != nil {
 			p.Log.Error("alert", "source", source, "err", err)
 		}
 	}()

@@ -139,6 +139,9 @@ func checkHandler(handler, callback string) error {
 
 // PutWebhook adds (create) or replaces a webhook.
 func (s *Store) PutWebhook(e config.Endpoint, create bool) error {
+	if e.Chat != "" && !projects.ValidChat(e.Chat) {
+		return fmt.Errorf("%w: %v", ErrInvalid, projects.ErrChat)
+	}
 	if !projects.ValidName(e.Name) && create {
 		return fmt.Errorf("%w: %v", ErrInvalid, projects.ErrName)
 	}
@@ -186,6 +189,9 @@ func (s *Store) DeleteWebhook(name string) error {
 
 // PutJob adds (create) or replaces a job. The caller checks the schedule.
 func (s *Store) PutJob(j config.Job, create bool) error {
+	if j.Chat != "" && !projects.ValidChat(j.Chat) {
+		return fmt.Errorf("%w: %v", ErrInvalid, projects.ErrChat)
+	}
 	if !projects.ValidName(j.ID) && create {
 		return fmt.Errorf("%w: %v", ErrInvalid, projects.ErrName)
 	}

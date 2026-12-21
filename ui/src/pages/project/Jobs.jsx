@@ -119,6 +119,7 @@ function Form({ base, path, job, failed, onClose, onSaved }) {
   const [callback, setCallback] = useState(job.callback_url || '')
   const [message, setMessage] = useState(job.message || '')
   const [period, setPeriod] = useState(job.period || 'day')
+  const [chat, setChat] = useState(job.chat || '')
   const [script, setScript] = useState({ script: job.script || '', send_output: !!job.send_output })
   const [check, setCheck] = useState({ expect: job.expect || '', max_seconds: job.max_seconds || 0 })
   const [preview, setPreview] = useState({ next: [], error: '' })
@@ -142,7 +143,7 @@ function Form({ base, path, job, failed, onClose, onSaved }) {
   }, [schedule, zone, failed])
 
   return <FormDialog title={isNew ? 'New cron job' : `Edit ${job.id}`} failed={failed} onClose={onClose} onSubmit={async () => {
-    const body = { schedule, timezone: zone || '', missed_run: missed, handler, callback_url: handler === 'http_callback' || handler === 'check' ? callback : '', ...(handler === 'check' ? check : { expect: '', max_seconds: 0 }), message: ['telegram', 'report', 'script'].includes(handler) ? message : '', ...(handler === 'script' ? script : { script: '', send_output: false }), period: handler === 'report' ? period : '' }
+    const body = { schedule, chat: chat.trim(), timezone: zone || '', missed_run: missed, handler, callback_url: handler === 'http_callback' || handler === 'check' ? callback : '', ...(handler === 'check' ? check : { expect: '', max_seconds: 0 }), message: ['telegram', 'report', 'script'].includes(handler) ? message : '', ...(handler === 'script' ? script : { script: '', send_output: false }), period: handler === 'report' ? period : '' }
     await api(isNew ? base : `${base}/${job.id}`, { method: isNew ? 'POST' : 'PATCH', body: isNew ? { id, ...body } : body })
     await onSaved()
   }}>
@@ -191,6 +192,6 @@ function Form({ base, path, job, failed, onClose, onSaved }) {
         <option value="catch_up">Run once when it is back</option>
       </select>
     </label>
-    <HandlerFields handler={handler} setHandler={setHandler} callback={callback} setCallback={setCallback} message={message} setMessage={setMessage} period={period} setPeriod={setPeriod} context={{ path, name: id, failed }} check={check} setCheck={setCheck} script={script} setScript={setScript} />
+    <HandlerFields handler={handler} setHandler={setHandler} callback={callback} setCallback={setCallback} message={message} setMessage={setMessage} period={period} setPeriod={setPeriod} context={{ path, name: id, failed }} check={check} setCheck={setCheck} script={script} setScript={setScript} chat={chat} setChat={setChat} />
   </FormDialog>
 }

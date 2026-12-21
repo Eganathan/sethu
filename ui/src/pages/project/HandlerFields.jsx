@@ -1,7 +1,7 @@
 import MessageField from './MessageField.jsx'
 import ScriptFields from './ScriptFields.jsx'
 
-export default function HandlerFields({ handler, setHandler, callback, setCallback, message, setMessage, period, setPeriod, context, check, setCheck, script, setScript }) {
+export default function HandlerFields({ handler, setHandler, callback, setCallback, message, setMessage, period, setPeriod, context, check, setCheck, script, setScript, chat, setChat }) {
   return <>
     <label>What to do with it
       <select value={handler} onChange={e => setHandler(e.target.value)}>
@@ -30,6 +30,10 @@ export default function HandlerFields({ handler, setHandler, callback, setCallba
       <label>Heading (optional)<input value={message} onChange={e => setMessage(e.target.value)} maxLength={200} /></label>
     </>}
     {handler === 'telegram' && <MessageField message={message} setMessage={setMessage} context={context} webhook={!setPeriod} />}
+    <label>Telegram chat for this one (optional)
+      <input value={chat} onChange={e => setChat(e.target.value)} placeholder="-1001234567890:45" />
+      <small className="muted">Its messages and failures go there instead of the project’s chat.</small>
+    </label>
     {handler === 'http_callback' && <label>Address to send to
       <input type="url" value={callback} onChange={e => setCallback(e.target.value)} placeholder="https://example.com/hook" required />
       <small className="muted">Retried if it fails. It can arrive more than once; use the Idempotency-Key header.</small>

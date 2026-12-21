@@ -23,13 +23,14 @@ type jobView struct {
 	MaxSeconds  int    `json:"max_seconds,omitempty"`
 	Script      string `json:"script,omitempty"`
 	SendOutput  bool   `json:"send_output,omitempty"`
+	Chat        string `json:"chat,omitempty"`
 	NextRunAt   string `json:"next_run_at,omitempty"`
 	LastFiredAt string `json:"last_fired_at,omitempty"`
 }
 
 func (p *Platform) viewJob(j config.Job) jobView {
 	v := jobView{ID: j.ID, Project: j.Project, Schedule: j.Schedule, Handler: j.Handler,
-		CallbackURL: j.CallbackURL, Message: j.Message, MissedRun: j.MissedRun, Paused: j.Paused, Timezone: j.Timezone, Period: j.Period, Expect: j.Expect, MaxSeconds: j.MaxSeconds, Script: j.Script, SendOutput: j.SendOutput}
+		CallbackURL: j.CallbackURL, Message: j.Message, MissedRun: j.MissedRun, Paused: j.Paused, Timezone: j.Timezone, Period: j.Period, Expect: j.Expect, MaxSeconds: j.MaxSeconds, Script: j.Script, SendOutput: j.SendOutput, Chat: j.Chat}
 	if c, err := parseSchedule(j.Schedule, j.Timezone); err == nil && !j.Paused {
 		if next := c.Next(time.Now()); !next.IsZero() {
 			v.NextRunAt = next.Format(time.RFC3339)
@@ -133,11 +134,12 @@ type jobInput struct {
 	MaxSeconds  *int    `json:"max_seconds"`
 	Script      *string `json:"script"`
 	SendOutput  *bool   `json:"send_output"`
+	Chat        *string `json:"chat"`
 }
 
 func (in jobInput) apply(j *config.Job) {
 	for from, to := range map[*string]*string{in.Schedule: &j.Schedule, in.Handler: &j.Handler,
-		in.CallbackURL: &j.CallbackURL, in.MissedRun: &j.MissedRun, in.Message: &j.Message, in.Period: &j.Period, in.Expect: &j.Expect, in.Script: &j.Script} {
+		in.CallbackURL: &j.CallbackURL, in.MissedRun: &j.MissedRun, in.Message: &j.Message, in.Period: &j.Period, in.Expect: &j.Expect, in.Script: &j.Script, in.Chat: &j.Chat} {
 		if from != nil {
 			*to = *from
 		}

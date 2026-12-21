@@ -33,3 +33,6 @@ Every message starts with labels, such as `#blog #failure`. A project can name
 its own chat under **Edit**. For one thread per project, make a group, turn on
 **Topics**, add the bot, and use `chat:topic`: a message link
 `t.me/c/1234567890/45/67` means `-1001234567890:45`.
+
+A single webhook or cron job can have its own chat too, set on its form, so
+releases can go one way and everything else another.

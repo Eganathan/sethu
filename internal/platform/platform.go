@@ -196,7 +196,7 @@ func (p *Platform) handle(ctx context.Context, ev store.Event) {
 	case "http_callback":
 		err = p.callback(ctx, callback, ev)
 	case "telegram":
-		err = p.sendMessage(ctx, ev.Project, p.notice(message, ev))
+		err = p.sendAbout(ctx, ev.Project, ev.Source, p.notice(message, ev))
 	case "report":
 		err = p.report(ctx, ev, message, period)
 	case "check":
@@ -249,7 +249,7 @@ func (p *Platform) report(ctx context.Context, ev store.Event, heading, period s
 		head, _ := p.render(heading, ev)
 		text = head + "\n\n" + text
 	}
-	send := p.sendMessage(ctx, ev.Project, text, "report")
+	send := p.sendAbout(ctx, ev.Project, ev.Source, text, "report")
 	if errors.Is(send, errNoTelegram) || p.Defs.Secret(telegramToken) == "" {
 		text += "\n\n(Telegram is not set up, so this was not sent.)"
 		send = nil
@@ -279,7 +279,7 @@ func (p *Platform) scripted(ctx context.Context, ev store.Event, script, heading
 		head, _ := p.render(heading, ev)
 		output = head + "\n\n" + output
 	}
-	if err := p.sendMessage(ctx, ev.Project, output); err != nil {
+	if err := p.sendAbout(ctx, ev.Project, ev.Source, output); err != nil {
 		return fmt.Errorf("it ran, but: %w", err)
 	}
 	return nil

@@ -102,6 +102,7 @@ function Form({ base, path, hook, failed, onClose, onSaved }) {
   const [callback, setCallback] = useState(hook.callback_url || '')
   const [message, setMessage] = useState(hook.message || '')
   const [preset, setPreset] = useState('')
+  const [chat, setChat] = useState(hook.chat || '')
   const [script, setScript] = useState({ script: hook.script || '', send_output: !!hook.send_output })
   const [only, setOnly] = useState({ only_field: hook.only_field || '', only_value: hook.only_value || '' })
 
@@ -114,7 +115,7 @@ function Form({ base, path, hook, failed, onClose, onSaved }) {
   }
 
   return <FormDialog title={isNew ? 'New webhook' : `Edit ${hook.name}`} failed={failed} onClose={onClose} onSubmit={async () => {
-    const body = { handler, callback_url: handler === 'http_callback' ? callback : '', message: handler === 'telegram' || handler === 'script' ? message : '', ...(handler === 'script' ? script : { script: '', send_output: false }), ...only }
+    const body = { handler, chat: chat.trim(), callback_url: handler === 'http_callback' ? callback : '', message: handler === 'telegram' || handler === 'script' ? message : '', ...(handler === 'script' ? script : { script: '', send_output: false }), ...only }
     const answer = isNew
       ? await api(base, { method: 'POST', body: { name, verify, ...body } })
       : await api(`${base}/${hook.name}`, { method: 'PATCH', body: { ...body, ...(verify !== hook.verify ? { verify } : {}) } })
@@ -132,7 +133,7 @@ function Form({ base, path, hook, failed, onClose, onSaved }) {
         {Object.entries(ways).filter(([id]) => id !== 'none' || hook.verify === 'none').map(([id, text]) => <option key={id} value={id}>{text}</option>)}
       </select>
     </label>
-    <HandlerFields handler={handler} setHandler={setHandler} callback={callback} setCallback={setCallback} message={message} setMessage={setMessage} context={{ path, name, failed }} script={script} setScript={setScript} />
+    <HandlerFields handler={handler} setHandler={setHandler} callback={callback} setCallback={setCallback} message={message} setMessage={setMessage} context={{ path, name, failed }} script={script} setScript={setScript} chat={chat} setChat={setChat} />
     <fieldset>
       <legend>Act only when (optional)</legend>
       <label>Field in what arrives<input value={only.only_field} onChange={e => setOnly({ ...only, only_field: e.target.value })} placeholder="action" /></label>

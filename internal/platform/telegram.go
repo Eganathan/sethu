@@ -76,6 +76,23 @@ func (p *Platform) chatFor(project string) string {
 	return p.Defs.Settings().TelegramChat
 }
 
+// chatOf is where messages about one webhook or job go: its own chat, else
+// the project's, else the server's.
+func (p *Platform) chatOf(project, source string) string {
+	if e, ok := p.Defs.Webhook(source); ok && e.Project == project && e.Chat != "" {
+		return e.Chat
+	}
+	if j, ok := p.Defs.Job(source); ok && j.Project == project && j.Chat != "" {
+		return j.Chat
+	}
+	return p.chatFor(project)
+}
+
+// sendAbout sends a labelled message about a webhook or job to its chat.
+func (p *Platform) sendAbout(ctx context.Context, project, source, text string, kinds ...string) error {
+	return p.sendTo(ctx, p.chatOf(project, source), labels(project, kinds...)+"\n"+text)
+}
+
 // destination splits "chat" or "chat:topic".
 func destination(chat string) (id string, topic int) {
 	id, rest, _ := strings.Cut(chat, ":")
