@@ -1,10 +1,13 @@
 package platform
 
 import (
+	"context"
 	"net"
 	"net/http"
 	"regexp"
 	"strings"
+
+	"github.com/Eganathan/sethu/internal/projects"
 )
 
 // On the API domain every project has short addresses of its own, and nothing
@@ -44,6 +47,10 @@ func (p *Platform) longPath(path string) string {
 	if path == "/healthz" {
 		return path
 	}
+	// Sethu's own words are never a project: /api/… is not one here.
+	if first, _, _ := strings.Cut(strings.TrimPrefix(path, "/"), "/"); projects.IsReserved(first) {
+		return ""
+	}
 	if m := shortData.FindStringSubmatch(path); m != nil {
 		return "/api/" + m[2] + "/" + m[1] + m[3]
 	}
@@ -78,10 +85,19 @@ func (p *Platform) apiDomain(next http.Handler) http.Handler {
 			p.fail(w, r, 404, "NOT_FOUND", "Not found.", false)
 			return
 		}
-		rewritten := r.Clone(r.Context())
+		// The owner key has no place on the public domain: the front door
+		// refuses it there, so it is never needed in an app.
+		rewritten := r.Clone(context.WithValue(r.Context(), publicDomainKey{}, true))
 		rewritten.URL.Path, rewritten.URL.RawPath = path, ""
 		next.ServeHTTP(w, rewritten)
 	})
+}
+
+type publicDomainKey struct{}
+
+func onPublicDomain(r *http.Request) bool {
+	v, _ := r.Context().Value(publicDomainKey{}).(bool)
+	return v
 }
 
 // addresses are where a project's things are called, as the docs show them.

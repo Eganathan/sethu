@@ -116,7 +116,7 @@ function ServerForm({ system, failed }) {
     </section>
     <section className="card">
       <h2>API domain (optional)</h2>
-      <p className="muted">A second name, such as api.example.com, with short addresses like /blog/v1/posts and nothing else: no UI, no management. Point it at this server first. You are on <code>{system.your_host}</code>.</p>
+      <p className="muted">A second name, such as api.example.com, with short addresses like /blog/v1/posts and nothing else: no UI, no management, and your owner key is refused. Point it at this server first. You are on <code>{system.your_host}</code>.</p>
       <label>API domain<input value={apiDomain} onChange={e => setApiDomain(e.target.value)} placeholder="api.example.com" /></label>
     </section>
     <section className="card">

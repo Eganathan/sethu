@@ -54,6 +54,12 @@ func (p *Platform) frontDoor(next http.Handler) http.Handler {
 			p.unauthorized(w, r)
 			return
 		}
+		// Nothing that can manage the server is accepted on the API domain. The
+		// answer is the same as for a wrong key.
+		if onPublicDomain(r) && principal.Project == "" && principal.Has(auth.OwnerScope) {
+			p.unauthorized(w, r)
+			return
+		}
 		if len(principal.Addresses) > 0 {
 			// The same answer as a wrong key: a stolen one learns nothing.
 			if a, ok := p.clientIP(r); !ok || !inList(a, principal.Addresses) {

@@ -33,7 +33,11 @@ var (
 var namePattern = regexp.MustCompile(`^[a-z][a-z0-9-]{1,39}$`)
 
 // Reserved names would collide with the platform's own addresses.
-var reserved = []string{"projects", "events", "jobs", "metrics", "me", "cron", "system", "settings", "backup", "owner", "telegram", "scripts"}
+var reserved = []string{"projects", "events", "jobs", "metrics", "me", "cron", "system", "settings", "backup", "owner", "telegram", "scripts",
+	"api", "ui", "hooks", "healthz"}
+
+// IsReserved reports a name that belongs to Sethu's own addresses.
+func IsReserved(name string) bool { return slices.Contains(reserved, name) }
 
 // ValidName is the rule for the names of projects, webhooks and jobs.
 func ValidName(name string) bool { return namePattern.MatchString(name) }

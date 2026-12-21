@@ -15,10 +15,15 @@ func TestAPIDomain(t *testing.T) {
 	do(200, "PATCH", "/api/v1/settings", `{"api_domain":"api.example.com"}`, me)
 	do(201, "POST", "/api/v1/projects", `{"name":"other"}`, me)
 	do(201, "POST", "/api/v1/projects/tools/webhooks", `{"name":"ping","handler":"log","verify":"address"}`, me)
+	appKey := field(do(201, "POST", "/api/v1/projects/tools/keys", `{"name":"app","scopes":["data.read","data.write","store.read","store.write","jobs.run"]}`, me), "key").(string)
 	ask := func(host, method, path, body string) *httptest.ResponseRecorder {
 		req := httptest.NewRequest(method, path, strings.NewReader(body))
 		req.Host = host
-		req.Header.Set("X-API-Key", me["X-API-Key"])
+		if host == "vps.example.com" {
+			req.Header.Set("X-API-Key", me["X-API-Key"])
+		} else {
+			req.Header.Set("X-API-Key", appKey)
+		}
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, req)
 		return rec
@@ -49,6 +54,18 @@ func TestAPIDomain(t *testing.T) {
 			t.Fatalf("%s on the API domain: %d", path, rec.Code)
 		}
 	}
+	// The owner key is refused there, and still works elsewhere.
+	for _, path := range []string{"/tools/v1/posts", "/tools/store", "/tools/docs"} {
+		req := httptest.NewRequest("GET", path, nil)
+		req.Host = "api.example.com"
+		req.Header.Set("X-API-Key", me["X-API-Key"])
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if rec.Code != 401 {
+			t.Fatalf("the owner key worked on the API domain: %s %d", path, rec.Code)
+		}
+	}
+
 	// Without a key, the same rules as everywhere.
 	req := httptest.NewRequest("GET", "/tools/v1/posts", nil)
 	req.Host = api

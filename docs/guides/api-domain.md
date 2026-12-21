@@ -17,6 +17,8 @@ On that domain there are only the data addresses and `/healthz`:
 | `/{project}/jobs/{name}/run` | run a job now |
 | `/{project}/docs` | the project's API reference |
 
+**Your owner key is refused on this domain**: apps use project keys or sign-in.
+
 The UI and management are not served there, and the long addresses keep working
 on your other name. Your proxy must pass on the name that was called; most do.
 If it does not, and it sends `X-Forwarded-Host`, turn on the proxy setting under
