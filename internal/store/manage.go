@@ -68,7 +68,7 @@ func (s *Store) PurgeEvents(before time.Time) (int64, error) {
 func (s *Store) TrimEvents(project string, keep int, maxBytes int64) error {
 	_, err := s.db.Exec(`DELETE FROM events WHERE seq IN (
 		SELECT seq FROM (
-			SELECT seq, ROW_NUMBER() OVER newest AS n, SUM(length(CAST(payload AS BLOB))) OVER newest AS total
+			SELECT seq, ROW_NUMBER() OVER newest AS n, SUM(length(CAST(payload AS BLOB))+length(CAST(output AS BLOB))) OVER newest AS total
 			FROM events WHERE project=? AND status IN ('done','dead')
 			WINDOW newest AS (ORDER BY seq DESC))
 		WHERE n>? OR total>?)`, project, keep, maxBytes)
@@ -251,6 +251,13 @@ func (s *Store) AddUsage(u Usage) error {
 		ON CONFLICT(month) DO UPDATE SET requests=requests+excluded.requests,
 			bytes_in=bytes_in+excluded.bytes_in, bytes_out=bytes_out+excluded.bytes_out`,
 		u.Month, u.Requests, u.BytesIn, u.BytesOut)
+	if err != nil {
+		return err
+	}
+	_, err = s.db.Exec(`INSERT INTO daily_traffic(day,requests,bytes_in,bytes_out) VALUES(?,?,?,?)
+		ON CONFLICT(day) DO UPDATE SET requests=requests+excluded.requests,
+			bytes_in=bytes_in+excluded.bytes_in, bytes_out=bytes_out+excluded.bytes_out`,
+		dayOf(time.Now()), u.Requests, u.BytesIn, u.BytesOut)
 	return err
 }
 

@@ -126,6 +126,8 @@ try {
   await click('Duplicate', 'nightly'); await fill('Name', 'copy'); await click('Save'); await see('copy'); await click('Delete', 'copy'); await click('Delete'); await gone('copy')
   await click('Run now', 'nightly'); await see('Ran')
   await click('Delete', 'nightly'); await click('Delete'); await see('No cron jobs'); step('cron: preview, create, pause, edit, run, delete')
+  await click('New job'); await fill('Name', 'status'); await fill('What to do', 'report'); await fill('It covers', 'week'); await click('Save'); await click('Run now', 'status'); await see('Server status'); await see('Last 7 days'); await shot('13-report')
+  await click('Delete', 'status'); await click('Delete'); await see('No cron jobs'); step('cron: a status report, shown on run')
 
   await click('Store'); await see('Nothing stored yet'); await click('New item'); await fill('Collection', 'sessions'); await fill('Key', 'user-1')
   await fill('Value', '{"name":"A"}'); await fill('Expires after', '3600'); await click('Save'); await see('user-1'); await see('expires ')

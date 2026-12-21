@@ -58,6 +58,7 @@ export default function Jobs({ path, jobs, failed, reload }) {
       {jobs.map(j => <li className="card" key={j.id}>
         <strong>{j.id}</strong>
         <span>{describe(j.schedule, j.timezone)}</span>
+        {j.handler === 'report' && <span className="muted">status report</span>}
         {j.paused ? <span className="warn">Paused</span> : <span className="muted">Next: {when(j.next_run_at)}</span>}
         <span className="muted">Last: {when(j.last_fired_at)}</span>
         <span className="actions end">
@@ -99,6 +100,7 @@ function Form({ base, job, failed, onClose, onSaved }) {
   const [handler, setHandler] = useState(job.handler || 'log')
   const [callback, setCallback] = useState(job.callback_url || '')
   const [message, setMessage] = useState(job.message || '')
+  const [period, setPeriod] = useState(job.period || 'day')
   const [preview, setPreview] = useState({ next: [], error: '' })
   const schedule = when_.kind === 'custom' ? custom : write(when_)
   const change = patch => setWhen(w => ({ ...w, ...patch }))
@@ -120,7 +122,7 @@ function Form({ base, job, failed, onClose, onSaved }) {
   }, [schedule, zone, failed])
 
   return <FormDialog title={isNew ? 'New cron job' : `Edit ${job.id}`} failed={failed} onClose={onClose} onSubmit={async () => {
-    const body = { schedule, timezone: zone || '', missed_run: missed, handler, callback_url: handler === 'http_callback' ? callback : '', message: handler === 'telegram' ? message : '' }
+    const body = { schedule, timezone: zone || '', missed_run: missed, handler, callback_url: handler === 'http_callback' ? callback : '', message: handler === 'telegram' || handler === 'report' ? message : '', period: handler === 'report' ? period : '' }
     await api(isNew ? base : `${base}/${job.id}`, { method: isNew ? 'POST' : 'PATCH', body: isNew ? { id, ...body } : body })
     await onSaved()
   }}>
@@ -169,6 +171,6 @@ function Form({ base, job, failed, onClose, onSaved }) {
         <option value="catch_up">Run once when it is back</option>
       </select>
     </label>
-    <HandlerFields handler={handler} setHandler={setHandler} callback={callback} setCallback={setCallback} message={message} setMessage={setMessage} />
+    <HandlerFields handler={handler} setHandler={setHandler} callback={callback} setCallback={setCallback} message={message} setMessage={setMessage} period={period} setPeriod={setPeriod} />
   </FormDialog>
 }

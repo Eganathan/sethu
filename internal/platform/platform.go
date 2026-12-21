@@ -166,7 +166,7 @@ func (p *Platform) worker(ctx context.Context) {
 }
 
 func (p *Platform) handle(ctx context.Context, ev store.Event) {
-	handler, callback, message := "log", "", ""
+	handler, callback, message, period := "log", "", "", ""
 	// A definition only applies to its own project: a name freed and taken by
 	// another project must not receive the old one's events.
 	if ev.Type == "webhook" {
@@ -174,7 +174,7 @@ func (p *Platform) handle(ctx context.Context, ev store.Event) {
 			handler, callback, message = ep.Handler, ep.CallbackURL, ep.Message
 		}
 	} else if job, ok := p.Defs.Job(ev.Source); ok && job.Project == ev.Project {
-		handler, callback, message = job.Handler, job.CallbackURL, job.Message
+		handler, callback, message, period = job.Handler, job.CallbackURL, job.Message, job.Period
 	}
 	var err error
 	switch handler {
@@ -182,11 +182,14 @@ func (p *Platform) handle(ctx context.Context, ev store.Event) {
 		err = p.callback(ctx, callback, ev)
 	case "telegram":
 		err = p.sendMessage(ctx, ev.Project, notice(message, ev))
+	case "report":
+		err = p.report(ctx, ev, message, period)
 	default: // log: record only; payload never written to logs
 		p.Log.Info("event", "id", ev.ID, "project", ev.Project, "type", ev.Type, "source", ev.Source)
 	}
 	if err == nil {
 		_ = p.Store.Complete(ev.ID)
+		p.count(ev, false)
 		p.trim(ev.Project)
 		return
 	}
@@ -196,9 +199,37 @@ func (p *Platform) handle(ctx context.Context, ev store.Event) {
 	}
 	if dead {
 		p.Log.Warn("event dead-lettered", "id", ev.ID, "source", ev.Source)
+		p.count(ev, true)
 		p.alert(ev.Project, ev.Source, fmt.Sprintf("Gave up after %d tries: %s", ev.Attempts+1, clip(err.Error(), 300)))
 		p.trim(ev.Project)
 	}
+}
+
+func (p *Platform) count(ev store.Event, failed bool) {
+	if err := p.Store.CountOutcome(ev.Project, ev.Source, failed); err != nil {
+		p.Log.Error("count", "err", err)
+	}
+}
+
+// report writes the server's status, keeps it on the event, and sends it to
+// Telegram when that is set up.
+func (p *Platform) report(ctx context.Context, ev store.Event, heading, period string) error {
+	text, err := p.statusReport(period)
+	if err != nil {
+		return err
+	}
+	if heading != "" {
+		text = heading + "\n\n" + text
+	}
+	send := p.sendMessage(ctx, ev.Project, text, "report")
+	if errors.Is(send, errNoTelegram) || p.Defs.Secret(telegramToken) == "" {
+		text += "\n\n(Telegram is not set up, so this was not sent.)"
+		send = nil
+	}
+	if err := p.Store.SetOutput(ev.ID, text); err != nil {
+		return err
+	}
+	return send
 }
 
 // trim holds a project's event history to its bounds as events finish, so a

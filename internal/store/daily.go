@@ -1,0 +1,76 @@
+package store
+
+import "time"
+
+// Small per-day totals, so a weekly or monthly report does not depend on
+// events that have since been cleared away.
+
+func dayOf(t time.Time) string { return t.UTC().Format(time.DateOnly) }
+
+// CountOutcome records that a source's event finished or gave up today.
+func (s *Store) CountOutcome(project, source string, failed bool) error {
+	done, dead := 1, 0
+	if failed {
+		done, dead = 0, 1
+	}
+	_, err := s.db.Exec(`INSERT INTO daily(day,project,source,done,failed) VALUES(?,?,?,?,?)
+		ON CONFLICT(day,project,source) DO UPDATE SET done=done+excluded.done, failed=failed+excluded.failed`,
+		dayOf(time.Now()), project, source, done, dead)
+	return err
+}
+
+type Failing struct {
+	Project, Source string
+	Failed          int
+}
+
+type Period struct {
+	Done, Failed      int
+	Requests          int64
+	BytesIn, BytesOut int64
+	Failing           []Failing // the worst five
+}
+
+// Since totals the days from a day onwards.
+func (s *Store) Since(from time.Time) (Period, error) {
+	var p Period
+	day := dayOf(from)
+	err := s.db.QueryRow(`SELECT COALESCE(SUM(done),0), COALESCE(SUM(failed),0) FROM daily WHERE day>=?`, day).Scan(&p.Done, &p.Failed)
+	if err != nil {
+		return p, err
+	}
+	err = s.db.QueryRow(`SELECT COALESCE(SUM(requests),0), COALESCE(SUM(bytes_in),0), COALESCE(SUM(bytes_out),0)
+		FROM daily_traffic WHERE day>=?`, day).Scan(&p.Requests, &p.BytesIn, &p.BytesOut)
+	if err != nil {
+		return p, err
+	}
+	rows, err := s.db.Query(`SELECT project, source, SUM(failed) AS n FROM daily WHERE day>=? AND failed>0
+		GROUP BY project, source ORDER BY n DESC, project, source LIMIT 5`, day)
+	if err != nil {
+		return p, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var f Failing
+		if err := rows.Scan(&f.Project, &f.Source, &f.Failed); err != nil {
+			return p, err
+		}
+		p.Failing = append(p.Failing, f)
+	}
+	return p, rows.Err()
+}
+
+// ForgetDays drops per-day totals older than before.
+func (s *Store) ForgetDays(before time.Time) error {
+	if _, err := s.db.Exec(`DELETE FROM daily WHERE day<?`, dayOf(before)); err != nil {
+		return err
+	}
+	_, err := s.db.Exec(`DELETE FROM daily_traffic WHERE day<?`, dayOf(before))
+	return err
+}
+
+// SetOutput keeps what running an event produced.
+func (s *Store) SetOutput(id, output string) error {
+	_, err := s.db.Exec(`UPDATE events SET output=? WHERE id=?`, output, id)
+	return err
+}

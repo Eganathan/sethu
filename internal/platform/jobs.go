@@ -18,13 +18,14 @@ type jobView struct {
 	MissedRun   string `json:"missed_run"`
 	Paused      bool   `json:"paused"`
 	Timezone    string `json:"timezone"`
+	Period      string `json:"period,omitempty"`
 	NextRunAt   string `json:"next_run_at,omitempty"`
 	LastFiredAt string `json:"last_fired_at,omitempty"`
 }
 
 func (p *Platform) viewJob(j config.Job) jobView {
 	v := jobView{ID: j.ID, Project: j.Project, Schedule: j.Schedule, Handler: j.Handler,
-		CallbackURL: j.CallbackURL, Message: j.Message, MissedRun: j.MissedRun, Paused: j.Paused, Timezone: j.Timezone}
+		CallbackURL: j.CallbackURL, Message: j.Message, MissedRun: j.MissedRun, Paused: j.Paused, Timezone: j.Timezone, Period: j.Period}
 	if c, err := parseSchedule(j.Schedule, j.Timezone); err == nil && !j.Paused {
 		if next := c.Next(time.Now()); !next.IsZero() {
 			v.NextRunAt = next.Format(time.RFC3339)
@@ -123,11 +124,12 @@ type jobInput struct {
 	MissedRun   *string `json:"missed_run"`
 	Paused      *bool   `json:"paused"`
 	Timezone    *string `json:"timezone"`
+	Period      *string `json:"period"`
 }
 
 func (in jobInput) apply(j *config.Job) {
 	for from, to := range map[*string]*string{in.Schedule: &j.Schedule, in.Handler: &j.Handler,
-		in.CallbackURL: &j.CallbackURL, in.MissedRun: &j.MissedRun, in.Message: &j.Message} {
+		in.CallbackURL: &j.CallbackURL, in.MissedRun: &j.MissedRun, in.Message: &j.Message, in.Period: &j.Period} {
 		if from != nil {
 			*to = *from
 		}

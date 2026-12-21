@@ -33,6 +33,7 @@ type Event struct {
 	NextAttemptAt  string `json:"next_attempt_at,omitempty"`
 	LastError      string `json:"last_error,omitempty"`
 	Seq            int64  `json:"-"`
+	Output         string `json:"output,omitempty"`
 }
 
 type APIKey struct {
@@ -157,6 +158,14 @@ var migrations = []string{
 	countTrigger("items", "UPDATE", "NEW.project", "length(CAST(NEW.value AS BLOB))-length(CAST(OLD.value AS BLOB))"),
 	countTrigger("items", "DELETE", "OLD.project", "-length(CAST(OLD.value AS BLOB))-length(CAST(OLD.key AS BLOB))"),
 	`ALTER TABLE api_keys ADD COLUMN addresses TEXT NOT NULL DEFAULT ''`,
+	`ALTER TABLE events ADD COLUMN output TEXT NOT NULL DEFAULT ''`,
+	`CREATE TABLE IF NOT EXISTS daily (
+		day TEXT NOT NULL, project TEXT NOT NULL, source TEXT NOT NULL,
+		done INTEGER NOT NULL DEFAULT 0, failed INTEGER NOT NULL DEFAULT 0,
+		PRIMARY KEY (day, project, source))`,
+	`CREATE TABLE IF NOT EXISTS daily_traffic (
+		day TEXT PRIMARY KEY, requests INTEGER NOT NULL DEFAULT 0,
+		bytes_in INTEGER NOT NULL DEFAULT 0, bytes_out INTEGER NOT NULL DEFAULT 0)`,
 }
 
 // countTrigger keeps usage_bytes in step with one kind of change.
@@ -227,13 +236,13 @@ func (s *Store) AppendEvent(e Event) (Event, bool, error) {
 	return existing, false, nil
 }
 
-const eventCols = `seq,id,created_at,updated_at,revision,project,type,source,status,payload,idempotency_key,body_hash,attempts,next_attempt_at,last_error`
+const eventCols = `seq,id,created_at,updated_at,revision,project,type,source,status,payload,idempotency_key,body_hash,attempts,next_attempt_at,last_error,output`
 
 func scanEvent(row interface{ Scan(...any) error }) (Event, error) {
 	var e Event
 	err := row.Scan(&e.Seq, &e.ID, &e.CreatedAt, &e.UpdatedAt, &e.Revision, &e.Project,
 		&e.Type, &e.Source, &e.Status, &e.Payload, &e.IdempotencyKey, &e.BodyHash,
-		&e.Attempts, &e.NextAttemptAt, &e.LastError)
+		&e.Attempts, &e.NextAttemptAt, &e.LastError, &e.Output)
 	return e, err
 }
 

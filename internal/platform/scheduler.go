@@ -94,6 +94,9 @@ func (p *Platform) maintain(ctx context.Context) {
 		}
 	}
 	p.Flush()
+	if err := p.Store.ForgetDays(time.Now().AddDate(0, 0, -62)); err != nil {
+		p.Log.Error("cleanup days", "err", err)
+	}
 	if err := p.Store.Compact(); err != nil {
 		p.Log.Error("compact", "err", err)
 	}

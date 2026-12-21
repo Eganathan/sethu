@@ -123,7 +123,7 @@ func (s *Store) job(id string) int {
 
 func checkHandler(handler, callback string) error {
 	switch handler {
-	case "log", "telegram":
+	case "log", "telegram", "report":
 		return nil
 	case "http_callback":
 		u, err := url.Parse(callback)
@@ -142,6 +142,9 @@ func (s *Store) PutWebhook(e config.Endpoint, create bool) error {
 	}
 	if !slices.Contains([]string{"signature", "telegram", "address", "none"}, e.VerifyMode()) {
 		return fmt.Errorf("%w: verify must be signature, telegram or address", ErrInvalid)
+	}
+	if e.Handler == "report" {
+		return fmt.Errorf("%w: a status report is something a cron job sends", ErrInvalid)
 	}
 	if err := checkHandler(e.Handler, e.CallbackURL); err != nil {
 		return err
@@ -183,6 +186,9 @@ func (s *Store) DeleteWebhook(name string) error {
 func (s *Store) PutJob(j config.Job, create bool) error {
 	if !projects.ValidName(j.ID) && create {
 		return fmt.Errorf("%w: %v", ErrInvalid, projects.ErrName)
+	}
+	if j.Period != "" && j.Period != "day" && j.Period != "week" && j.Period != "month" {
+		return fmt.Errorf("%w: a report covers a day, week or month", ErrInvalid)
 	}
 	if j.MissedRun != "skip" && j.MissedRun != "catch_up" {
 		return fmt.Errorf("%w: missed_run must be skip or catch_up", ErrInvalid)

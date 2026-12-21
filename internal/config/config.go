@@ -36,6 +36,7 @@ type Job struct {
 	Message     string `json:"message,omitempty"` // for the telegram handler
 	Paused      bool   `json:"paused,omitempty"`
 	Timezone    string `json:"timezone,omitempty"` // the schedule\'s zone; "" is UTC
+	Period      string `json:"period,omitempty"`   // for the report handler: day, week or month
 }
 
 // VerifyMode is Verify with its default filled in.

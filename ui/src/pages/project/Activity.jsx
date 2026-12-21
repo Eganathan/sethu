@@ -58,6 +58,7 @@ export default function Activity({ project, counts, failed, reload }) {
           <Button variant="text" onClick={() => act(`/events/${e.id}`, 'DELETE')}>Delete</Button>
         </span>}
         {e.payload && <details><summary>Payload</summary><pre>{e.payload}</pre></details>}
+        {e.output && <details><summary>Result</summary><pre>{e.output}</pre></details>}
       </li>)}
     </ul>
     {cursor && <Button onClick={() => load(cursor)}>Load more</Button>}
