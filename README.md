@@ -52,6 +52,12 @@ change how the server starts:
 Sethu speaks plain HTTP. Put HTTPS in front of it: your provider's proxy,
 Caddy or Cloudflare.
 
+## Restore
+
+```bash
+sethu restore --file sethu-backup.tar.gz --dir /opt/sethu   # with Sethu stopped
+```
+
 ## Develop
 
 ```bash

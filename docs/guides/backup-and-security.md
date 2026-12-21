@@ -12,9 +12,22 @@
 SETHU_BACKUP_PASSPHRASE='...' sethu backup decrypt --in file.tar.gz.enc --out file.tar.gz
 ```
 
-**Restore:** stop Sethu, delete `sethu.db-wal` and `sethu.db-shm`, unpack the
-archive where the database is, give the files back to Sethu
-(`sudo chown -R sethu:sethu /opt/sethu`), and start again.
+## Restore
+
+On the server, as root, with the backup file copied there:
+
+```bash
+systemctl stop sethu
+sethu restore --file sethu-backup.tar.gz --dir /opt/sethu
+systemctl start sethu
+```
+
+For an encrypted file from Telegram, first
+`read -rs SETHU_BACKUP_PASSPHRASE && export SETHU_BACKUP_PASSPHRASE`.
+
+What was there before is moved into a `before-restore-…` folder, so you can go
+back. The file is checked before anything is touched. The owner key becomes the
+one from when the backup was made.
 
 ## Security
 

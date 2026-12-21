@@ -33,7 +33,7 @@ export default function Settings({ failed }) {
     <Server failed={failed} />
     <section className="card">
       <h2>Backup now</h2>
-      <p className="muted">One file with your data, definitions and webhook secrets. Keep it as safe as your key. To restore, stop Sethu and unpack it where the database is.</p>
+      <p className="muted">One file with your data, definitions and webhook secrets. Keep it as safe as your key. To restore: stop Sethu, run sethu restore --file FILE --dir /opt/sethu, and start it again.</p>
       <Button disabled={busy} onClick={backup}>Download backup</Button>
       <p role="status">{message}</p>
     </section>
