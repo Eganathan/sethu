@@ -117,7 +117,10 @@ func (p *Platform) Wake() {
 // Idle until something arrives: workers park on the wake channel, the
 // scheduler parks on a timer (never polling).
 func (p *Platform) Run(ctx context.Context) {
-	// Anything still "running" was cut off by a crash or restart: run it again.
+	// Anything still "running" was cut off by a crash or restart. A script is
+	// not run again by itself: it may be what brought the server down, and it
+	// may not be safe to run twice. The rest is run again.
+	p.dropInterruptedScripts()
 	if n, err := p.Store.Requeue(); err != nil {
 		p.Log.Error("requeue", "err", err)
 	} else if n > 0 {
@@ -288,6 +291,32 @@ func (p *Platform) scripted(ctx context.Context, ev store.Event, script, heading
 func lastLines(s string, n int) string {
 	lines := strings.Split(s, "\n")
 	return strings.Join(lines[max(len(lines)-n, 0):], " / ")
+}
+
+func (p *Platform) dropInterruptedScripts() {
+	running, _, err := p.Store.ListEvents(store.EventFilter{Status: "running"}, 0, 0, 100)
+	if err != nil {
+		p.Log.Error("interrupted", "err", err)
+		return
+	}
+	for _, ev := range running {
+		handler := ""
+		if e, ok := p.Defs.Webhook(ev.Source); ok && ev.Type == "webhook" && e.Project == ev.Project {
+			handler = e.Handler
+		} else if j, ok := p.Defs.Job(ev.Source); ok && ev.Type != "webhook" && j.Project == ev.Project {
+			handler = j.Handler
+		}
+		if handler != "script" {
+			continue
+		}
+		const why = "stopped by a restart while running; replay it if that is safe"
+		if _, err := p.Store.Fail(ev.ID, ev.Attempts, 1, why); err != nil {
+			p.Log.Error("interrupted", "id", ev.ID, "err", err)
+			continue
+		}
+		p.count(ev, true)
+		p.alert(ev.Project, ev.Source, why)
+	}
 }
 
 // trim holds a project's event history to its bounds as events finish, so a

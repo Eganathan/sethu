@@ -101,3 +101,42 @@ func TestScripts(t *testing.T) {
 		t.Fatalf("script not restored as a program: %v", err)
 	}
 }
+
+func TestAnInterruptedScriptIsNotRunAgain(t *testing.T) {
+	p, _ := testPlatform(t)
+	_ = p.Defs.DeleteJob("daily-check")
+	marker := filepath.Join(t.TempDir(), "ran")
+	script(t, p, "once", "echo x >> "+marker, 0o750)
+	define(t, p, config.Endpoint{Name: "hook", Project: "tools", Handler: "script", Script: "once", AllowUnsigned: true})
+	define(t, p, config.Endpoint{Name: "plain", Project: "tools", Handler: "log", AllowUnsigned: true})
+	var ids []string
+	for _, source := range []string{"hook", "plain"} {
+		ev, _, err := p.Store.AppendEvent(store.Event{Project: "tools", Type: "webhook", Source: source, Payload: "{}"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, ok, _ := p.Store.ClaimNext(); !ok { // claimed, then the server dies
+			t.Fatal("no claim")
+		}
+		ids = append(ids, ev.ID)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { p.Run(ctx); close(done) }()
+	defer func() { cancel(); <-done }()
+	for i := 0; i < 100; i++ {
+		if got, _ := p.Store.EventByID(ids[1]); got.Status == "done" {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if got, _ := p.Store.EventByID(ids[0]); got.Status != "dead" || !strings.Contains(got.LastError, "restart") {
+		t.Fatalf("the script event: %+v", got)
+	}
+	if got, _ := p.Store.EventByID(ids[1]); got.Status != "done" {
+		t.Fatalf("other events still run again: %+v", got)
+	}
+	if _, err := os.Stat(marker); !os.IsNotExist(err) {
+		t.Fatal("the script ran again")
+	}
+}

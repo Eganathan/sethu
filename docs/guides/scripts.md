@@ -21,7 +21,8 @@ Telegram** if you want it.
 - From a webhook, what arrived is on standard input. Treat it as untrusted:
   never paste it into a command.
 - It is stopped after a minute. A failure is not retried; replay it from
-  Activity.
+  Activity. One cut off by a restart is marked failed, not run again.
+- It shares Sethu's memory limit (256 MB). One that uses too much is killed.
 - Scripts are included in backups.
 
 ## Reading the system log
