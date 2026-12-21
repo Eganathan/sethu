@@ -1,4 +1,6 @@
-export default function HandlerFields({ handler, setHandler, callback, setCallback, message, setMessage, period, setPeriod }) {
+import MessageField from './MessageField.jsx'
+
+export default function HandlerFields({ handler, setHandler, callback, setCallback, message, setMessage, period, setPeriod, context }) {
   return <>
     <label>What to do with it
       <select value={handler} onChange={e => setHandler(e.target.value)}>
@@ -17,10 +19,7 @@ export default function HandlerFields({ handler, setHandler, callback, setCallba
       </label>
       <label>Heading (optional)<input value={message} onChange={e => setMessage(e.target.value)} maxLength={200} /></label>
     </>}
-    {handler === 'telegram' && <label>Message (optional)
-      <textarea rows={3} maxLength={1000} value={message} onChange={e => setMessage(e.target.value)} />
-      <small className="muted">A webhook’s content is added under it. Set up the bot in <a href="#/settings">Settings</a>.</small>
-    </label>}
+    {handler === 'telegram' && <MessageField message={message} setMessage={setMessage} context={context} webhook={!setPeriod} />}
     {handler === 'http_callback' && <label>Address to send to
       <input type="url" value={callback} onChange={e => setCallback(e.target.value)} placeholder="https://example.com/hook" required />
       <small className="muted">Retried if it fails. It can arrive more than once; use the Idempotency-Key header.</small>

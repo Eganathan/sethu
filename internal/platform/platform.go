@@ -181,7 +181,7 @@ func (p *Platform) handle(ctx context.Context, ev store.Event) {
 	case "http_callback":
 		err = p.callback(ctx, callback, ev)
 	case "telegram":
-		err = p.sendMessage(ctx, ev.Project, notice(message, ev))
+		err = p.sendMessage(ctx, ev.Project, p.notice(message, ev))
 	case "report":
 		err = p.report(ctx, ev, message, period)
 	default: // log: record only; payload never written to logs
@@ -219,7 +219,8 @@ func (p *Platform) report(ctx context.Context, ev store.Event, heading, period s
 		return err
 	}
 	if heading != "" {
-		text = heading + "\n\n" + text
+		head, _ := p.render(heading, ev)
+		text = head + "\n\n" + text
 	}
 	send := p.sendMessage(ctx, ev.Project, text, "report")
 	if errors.Is(send, errNoTelegram) || p.Defs.Secret(telegramToken) == "" {

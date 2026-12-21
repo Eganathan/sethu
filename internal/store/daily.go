@@ -74,3 +74,11 @@ func (s *Store) SetOutput(id, output string) error {
 	_, err := s.db.Exec(`UPDATE events SET output=? WHERE id=?`, output, id)
 	return err
 }
+
+// LastPayload is what a webhook most recently received, or "".
+func (s *Store) LastPayload(project, source string) (string, error) {
+	var payload string
+	err := s.db.QueryRow(`SELECT COALESCE((SELECT payload FROM events
+		WHERE project=? AND source=? AND type='webhook' ORDER BY seq DESC LIMIT 1),'')`, project, source).Scan(&payload)
+	return payload, err
+}

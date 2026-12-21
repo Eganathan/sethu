@@ -71,7 +71,7 @@ export default function Jobs({ path, jobs, failed, reload }) {
         {results[j.id] && <Result event={results[j.id]} />}
       </li>)}
     </ul>
-    {editing && <Form base={base} job={editing} failed={failed} onClose={() => setEditing(null)}
+    {editing && <Form base={base} path={path} job={editing} failed={failed} onClose={() => setEditing(null)}
       onSaved={async () => { await reload(); setEditing(null); setMessage('') }} />}
     {deleting && <Confirm title={`Delete ${deleting}?`} failed={failed} onCancel={() => setDeleting('')} onConfirm={async () => {
       await api(`${base}/${deleting}`, { method: 'DELETE' })
@@ -90,7 +90,7 @@ function Result({ event }) {
   </div>
 }
 
-function Form({ base, job, failed, onClose, onSaved }) {
+function Form({ base, path, job, failed, onClose, onSaved }) {
   const isNew = !job.id
   const [id, setId] = useState(job.id || '')
   const [when_, setWhen] = useState(() => job.schedule ? read(job.schedule) : { ...read('0 9 * * *') })
@@ -171,6 +171,6 @@ function Form({ base, job, failed, onClose, onSaved }) {
         <option value="catch_up">Run once when it is back</option>
       </select>
     </label>
-    <HandlerFields handler={handler} setHandler={setHandler} callback={callback} setCallback={setCallback} message={message} setMessage={setMessage} period={period} setPeriod={setPeriod} />
+    <HandlerFields handler={handler} setHandler={setHandler} callback={callback} setCallback={setCallback} message={message} setMessage={setMessage} period={period} setPeriod={setPeriod} context={{ path, name: id, failed }} />
   </FormDialog>
 }

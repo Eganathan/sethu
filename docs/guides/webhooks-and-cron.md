@@ -30,4 +30,9 @@ Settings), and the form shows the next runs before you save.
 - **Record it.**
 - **Send it on** to an address of yours. It can arrive more than once: use the
   `Idempotency-Key` header.
-- **Tell me on Telegram**, with a message of your own.
+- **Tell me on Telegram.** A message of your own can use placeholders:
+  `{date}`, `{time}`, `{weekday}`, `{project}`, `{name}`, `{disk_free}`,
+  `{disk_used}`, `{disk_percent}`, `{memory_used}`, `{memory_free}`,
+  `{uptime}`, `{events_done}`, `{events_failed}`, and from a webhook
+  `{payload}` or any field, such as `{payload.repository.name}`. **Preview**
+  shows the result before you save.

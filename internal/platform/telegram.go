@@ -15,8 +15,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
-	"github.com/Eganathan/sethu/internal/store"
 )
 
 // The bot token is kept with the other secrets, under a name no webhook can have.
@@ -147,22 +145,4 @@ func clip(s string, n int) string {
 		return s
 	}
 	return string(r[:n]) + "…"
-}
-
-// notice is the message for an event: the text declared on the webhook or job,
-// with what arrived under it for a webhook.
-func notice(message string, ev store.Event) string {
-	head := message
-	if head == "" {
-		head = ev.Project + " / " + ev.Source
-	}
-	if ev.Type != "webhook" || ev.Payload == "" {
-		return head
-	}
-	var pretty bytes.Buffer
-	body := ev.Payload
-	if json.Indent(&pretty, []byte(body), "", "  ") == nil {
-		body = pretty.String()
-	}
-	return head + "\n\n" + body
 }

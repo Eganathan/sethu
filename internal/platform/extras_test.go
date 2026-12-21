@@ -77,7 +77,7 @@ func TestTelegram(t *testing.T) {
 	p, b, as := withBot(t)
 	as(200, "POST", "/api/v1/telegram/test", "")
 	// A webhook's arrival and a job's message are both passed on.
-	define(t, p, config.Endpoint{Name: "github", Project: "tools", Handler: "telegram", Message: "New push", AllowUnsigned: true})
+	define(t, p, config.Endpoint{Name: "github", Project: "tools", Handler: "telegram", Message: "New push {payload}", AllowUnsigned: true})
 	as(201, "POST", "/api/v1/projects/tools/jobs", `{"id":"remind","schedule":"0 9 * * *","handler":"telegram","message":"Drink water"}`)
 	for _, source := range []struct{ kind, name, payload string }{{"webhook", "github", `{"ref":"main"}`}, {"cron", "remind", `{}`}} {
 		ev, _, err := p.Store.AppendEvent(store.Event{Project: "tools", Type: source.kind, Source: source.name, Payload: source.payload})

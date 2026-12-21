@@ -100,6 +100,7 @@ func (p *Platform) ownerRoutes(mux *http.ServeMux) {
 		"POST /api/v1/backup/send":                                         p.backupNow,
 		"POST /api/v1/telegram/test":                                       p.testTelegram,
 		"POST /api/v1/projects/{name}/telegram/test":                       p.testTelegram,
+		"POST /api/v1/projects/{name}/preview":                             p.preview,
 		"POST /api/v1/owner/key":                                           p.rotateOwner,
 		"DELETE /api/v1/owner/key-file":                                    p.removeKeyFile,
 	} {

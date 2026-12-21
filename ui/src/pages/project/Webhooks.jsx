@@ -42,7 +42,7 @@ export default function Webhooks({ path, hooks, failed, reload }) {
       </li>)}
     </ul>
 
-    {editing && <Form base={base} hook={editing} failed={failed} onClose={() => setEditing(null)}
+    {editing && <Form base={base} path={path} hook={editing} failed={failed} onClose={() => setEditing(null)}
       onSaved={async data => { await reload(); setEditing(null); if (data.secret) setShown(data) }} />}
     {deleting && <Confirm title={`Delete ${deleting}?`} failed={failed} onCancel={() => setDeleting('')} onConfirm={async () => {
       await api(`${base}/${deleting}`, { method: 'DELETE' })
@@ -74,7 +74,7 @@ function Revealed({ data: { webhook, secret }, onClose }) {
   </Secret>
 }
 
-function Form({ base, hook, failed, onClose, onSaved }) {
+function Form({ base, path, hook, failed, onClose, onSaved }) {
   const isNew = !hook.name
   const [name, setName] = useState(hook.name || '')
   const [verify, setVerify] = useState(hook.verify || 'signature')
@@ -98,6 +98,6 @@ function Form({ base, hook, failed, onClose, onSaved }) {
         {Object.entries(ways).filter(([id]) => id !== 'none' || hook.verify === 'none').map(([id, text]) => <option key={id} value={id}>{text}</option>)}
       </select>
     </label>
-    <HandlerFields handler={handler} setHandler={setHandler} callback={callback} setCallback={setCallback} message={message} setMessage={setMessage} />
+    <HandlerFields handler={handler} setHandler={setHandler} callback={callback} setCallback={setCallback} message={message} setMessage={setMessage} context={{ path, name, failed }} />
   </FormDialog>
 }
