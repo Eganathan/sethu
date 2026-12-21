@@ -67,7 +67,7 @@ func (p *Platform) Handler() http.Handler {
 	mux.HandleFunc("DELETE "+data+"/{id}", p.deleteRecord)
 
 	p.ownerRoutes(mux)
-	return p.withUsage(compress(p.withRequestID(p.blocked(p.cors(p.frontDoor(mux))))))
+	return p.withUsage(compress(p.withRequestID(p.blocked(p.apiDomain(p.cors(p.frontDoor(mux)))))))
 }
 
 func (p *Platform) ownerRoutes(mux *http.ServeMux) {

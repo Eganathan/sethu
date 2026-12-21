@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	neturl "net/url"
+	"strconv"
 	"strings"
 
 	"github.com/Eganathan/sethu/internal/tables"
@@ -24,6 +25,8 @@ type docSection struct {
 	Title  string     `json:"title"`
 	Blocks []docBlock `json:"blocks"`
 }
+
+func itoa(n int) string { return strconv.Itoa(n) }
 
 func text(format string, args ...any) docBlock { return docBlock{Text: fmt.Sprintf(format, args...)} }
 func code(format string, args ...any) docBlock { return docBlock{Code: fmt.Sprintf(format, args...)} }
@@ -124,7 +127,7 @@ var accessWords = map[string]string{
 	tables.Public:   "Public: anyone may read, with no credential. Writing needs a key with data.write.",
 }
 
-func tableSection(base string, t tables.Table) docSection {
+func tableSection(at addresses, t tables.Table) docSection {
 	v, published := t.Latest()
 	s := docSection{Title: "Table: " + t.Name}
 	if t.Description != "" {
@@ -134,7 +137,7 @@ func tableSection(base string, t tables.Table) docSection {
 		s.Blocks = append(s.Blocks, text("Not published yet, so it has no address."))
 		return s
 	}
-	url := fmt.Sprintf("%s/api/v%d/%s/%s", base, v.Version, t.Project, t.Name)
+	url := at.table(t.Project, t.Name, v.Version)
 	body := map[string]any{}
 	record := map[string]any{"id": "9f2c41…", "created_at": "2026-01-31T09:30:00Z", "updated_at": "2026-01-31T09:30:00Z", "revision": 1}
 	filter, sort, search := "", "", false
@@ -183,7 +186,7 @@ func tableSection(base string, t tables.Table) docSection {
 	return s
 }
 
-func (p *Platform) docSections(base, project string) []docSection {
+func (p *Platform) docSections(at addresses, project string) []docSection {
 	sections := []docSection{{Title: "Calling the API", Blocks: []docBlock{
 		text("Send a project key in the X-API-Key header. Make one on the Keys tab with only the scopes the app needs, and never put it in web or mobile app code."),
 		code("export KEY='sethu_…'"),
@@ -196,9 +199,9 @@ func (p *Platform) docSections(base, project string) []docSection {
 			{"422", "VALIDATION_FAILED", "details names each field"}, {"429", "RATE_LIMITED", fmt.Sprintf("over %d requests a minute; see Retry-After", p.ratePerMinute())}}},
 	}}}
 	for _, t := range p.Defs.Tables(project) {
-		sections = append(sections, tableSection(base, t))
+		sections = append(sections, tableSection(at, t))
 	}
-	store := base + "/api/v1/projects/" + project + "/store"
+	store := at.store(project)
 	sections = append(sections, docSection{Title: "Store", Blocks: []docBlock{
 		text("Any JSON under a collection and a key, with an optional expiry in seconds. Needs store.read or store.write."),
 		{Table: [][]string{{"Method", "Address", "Does"},
@@ -214,7 +217,7 @@ func (p *Platform) docSections(base, project string) []docSection {
 		if e.Project != project {
 			continue
 		}
-		url := base + "/hooks/" + e.Name
+		url := at.hook(project, e.Name)
 		switch e.VerifyMode() {
 		case "signature":
 			hooks.Blocks = append(hooks.Blocks, text("%s: the sender signs the body with the webhook's secret (HMAC-SHA256), as GitHub does.", e.Name),
@@ -234,7 +237,7 @@ func (p *Platform) docSections(base, project string) []docSection {
 	jobs := [][]string{{"Job", "Run it now"}}
 	for _, j := range p.Defs.Jobs() {
 		if j.Project == project {
-			jobs = append(jobs, []string{j.ID, "POST " + base + "/api/v1/jobs/" + j.ID + "/run"})
+			jobs = append(jobs, []string{j.ID, "POST " + at.job(project, j.ID)})
 		}
 	}
 	if len(jobs) > 1 {
@@ -261,6 +264,10 @@ func (p *Platform) projectDocs(w http.ResponseWriter, r *http.Request) {
 	if u, err := neturl.Parse(r.URL.Query().Get("base")); err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != "" {
 		base = u.Scheme + "://" + u.Host
 	}
-	sections := p.docSections(base, name)
+	at := addresses{base: base}
+	if domain := p.Defs.Settings().APIDomain; domain != "" {
+		at = addresses{base: "https://" + domain, short: true}
+	}
+	sections := p.docSections(at, name)
 	writeJSON(w, 200, envelope{Data: map[string]any{"sections": sections, "markdown": markdown(name+" API", sections)}})
 }

@@ -15,6 +15,7 @@ webhooks, cron jobs and Telegram messages, in one program and one file.
 - [Webhooks and cron jobs](guides/webhooks-and-cron.md)
 - [Telegram messages and failure alerts](guides/telegram.md)
 - [Run your own scripts](guides/scripts.md)
+- [A separate API domain](guides/api-domain.md)
 - [Sign-in and websites](guides/sign-in.md)
 - [Backups and security](guides/backup-and-security.md)
 - [API reference](API.md)

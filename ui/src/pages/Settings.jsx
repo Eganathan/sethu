@@ -69,6 +69,7 @@ function ServerForm({ system, failed }) {
   const [every, setEvery] = useState(settings.backup_every)
   const [alerts, setAlerts] = useState(!settings.alerts_off)
   const [zone, setZone] = useState(settings.timezone)
+  const [apiDomain, setApiDomain] = useState(settings.api_domain)
   const [passphrase, setPassphrase] = useState('')
   const [passSet, setPassSet] = useState(system.passphrase_set)
   const [trust, setTrust] = useState(settings.trust_proxy)
@@ -91,7 +92,7 @@ function ServerForm({ system, failed }) {
     setMessage('')
     try {
       const { data } = await api('/settings', { method: 'PATCH', body: {
-        timezone: zone, telegram_chat: chat.trim(), alerts_off: !alerts, backup_every: every, trust_proxy: trust, blocked: blocked.split(/[\s,]+/).filter(Boolean),
+        timezone: zone, api_domain: apiDomain.trim(), telegram_chat: chat.trim(), alerts_off: !alerts, backup_every: every, trust_proxy: trust, blocked: blocked.split(/[\s,]+/).filter(Boolean),
         ...(token ? { telegram_token: token.trim() } : {}), ...(passphrase ? { backup_passphrase: passphrase } : {}),
         firebase_project: firebase.trim(), allowed_sites: sites.split('\n'),
         event_days: Number(days), store_mb: Number(store), rate_per_minute: Number(perMinute),
@@ -112,6 +113,11 @@ function ServerForm({ system, failed }) {
       <p className="muted">New cron jobs and the dates in messages use it. Existing jobs keep their own.</p>
       <label>Time zone<select value={zone} onChange={e => setZone(e.target.value)}>{zones(zone).map(z => <option key={z} value={z}>{z || 'UTC'}</option>)}</select></label>
       {zone !== myZone() && <Button onClick={() => setZone(myZone())}>Use this browser’s: {myZone()}</Button>}
+    </section>
+    <section className="card">
+      <h2>API domain (optional)</h2>
+      <p className="muted">A second name, such as api.example.com, with short addresses like /blog/v1/posts and nothing else: no UI, no management. Point it at this server first. You are on <code>{system.your_host}</code>.</p>
+      <label>API domain<input value={apiDomain} onChange={e => setApiDomain(e.target.value)} placeholder="api.example.com" /></label>
     </section>
     <section className="card">
       <h2>Sign-in for your sites</h2>

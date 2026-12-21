@@ -143,6 +143,7 @@ func (p *Platform) system(w http.ResponseWriter, r *http.Request) {
 		"passphrase_set":     p.Defs.Secret(backupPassphrase) != "",
 		"last_backup":        p.lastBackup.Load(),
 		"your_address":       address,
+		"your_host":          p.host(r),
 		"usage":              usage,
 		"settings":           p.Defs.Settings(),
 		"store_quota_bytes":  p.quota(),
@@ -182,6 +183,7 @@ func (p *Platform) updateSettings(w http.ResponseWriter, r *http.Request) {
 		BackupEvery     *string   `json:"backup_every"`
 		AlertsOff       *bool     `json:"alerts_off"`
 		Timezone        *string   `json:"timezone"`
+		APIDomain       *string   `json:"api_domain"`
 		TrustProxy      *bool     `json:"trust_proxy"`
 		Blocked         *[]string `json:"blocked"`
 		// Written, never read back. "" removes.
@@ -201,6 +203,12 @@ func (p *Platform) updateSettings(w http.ResponseWriter, r *http.Request) {
 	set(&s.BackupEvery, in.BackupEvery)
 	set(&s.AlertsOff, in.AlertsOff)
 	set(&s.Timezone, in.Timezone)
+	set(&s.APIDomain, in.APIDomain)
+	// On the API domain there is no UI: saving your own would shut you out.
+	if in.APIDomain != nil && strings.EqualFold(strings.TrimSpace(*in.APIDomain), p.host(r)) && p.host(r) != "" {
+		p.fail(w, r, 422, "VALIDATION_FAILED", "You are using that domain now. The API domain has no UI, so give it another name.", false)
+		return
+	}
 	set(&s.TrustProxy, in.TrustProxy)
 	set(&s.Blocked, in.Blocked)
 	if t := in.TelegramToken; t != nil && *t != "" && !botToken.MatchString(*t) {

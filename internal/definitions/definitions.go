@@ -45,8 +45,9 @@ type file struct {
 	AlertsOff       bool     `json:"alerts_off,omitempty"`
 	// TrustProxy takes the caller's address from the proxy's X-Forwarded-For.
 	TrustProxy bool     `json:"trust_proxy,omitempty"`
-	Blocked    []string `json:"blocked,omitempty"`  // addresses and ranges refused
-	Timezone   string   `json:"timezone,omitempty"` // for new schedules and messages
+	Blocked    []string `json:"blocked,omitempty"`    // addresses and ranges refused
+	Timezone   string   `json:"timezone,omitempty"`   // for new schedules and messages
+	APIDomain  string   `json:"api_domain,omitempty"` // serves short data addresses only
 }
 
 type Store struct {
@@ -298,6 +299,7 @@ type Settings struct {
 	TrustProxy      bool     `json:"trust_proxy"`
 	Blocked         []string `json:"blocked"`
 	Timezone        string   `json:"timezone"`
+	APIDomain       string   `json:"api_domain"`
 }
 
 func (s *Store) Settings() Settings {
@@ -306,11 +308,12 @@ func (s *Store) Settings() Settings {
 	return Settings{EventDays: s.data.EventDays, FirebaseProject: s.data.FirebaseProject,
 		AllowedSites: append([]string{}, s.data.AllowedSites...), StoreMB: s.data.StoreMB, RatePerMinute: s.data.RatePerMinute,
 		TelegramChat: s.data.TelegramChat, TelegramUser: s.data.TelegramUser, BackupEvery: s.data.BackupEvery, AlertsOff: s.data.AlertsOff, TrustProxy: s.data.TrustProxy,
-		Blocked: append([]string{}, s.data.Blocked...), Timezone: s.data.Timezone}
+		Blocked: append([]string{}, s.data.Blocked...), Timezone: s.data.Timezone, APIDomain: s.data.APIDomain}
 }
 
 var (
 	firebasePattern = regexp.MustCompile(`^[a-z0-9-]{4,40}$`)
+	domainPattern   = regexp.MustCompile(`^([a-z0-9-]{1,63}\.)+[a-z]{2,63}$`)
 	sitePattern     = regexp.MustCompile(`^(https?://)?(\*\.)?[a-z0-9.-]+(:[0-9]{1,5})?$`)
 )
 
@@ -335,6 +338,10 @@ func (s *Store) SetSettings(in Settings) error {
 		if _, err := time.LoadLocation(in.Timezone); err != nil || in.Timezone == "Local" {
 			return fmt.Errorf("%w: unknown time zone %q", ErrInvalid, in.Timezone)
 		}
+	}
+	in.APIDomain = strings.ToLower(strings.TrimSpace(in.APIDomain))
+	if in.APIDomain != "" && !domainPattern.MatchString(in.APIDomain) {
+		return fmt.Errorf("%w: write the API domain as a name such as api.example.com", ErrInvalid)
 	}
 	blocked := []string{}
 	for _, entry := range in.Blocked {
@@ -366,7 +373,7 @@ func (s *Store) SetSettings(in Settings) error {
 	next.StoreMB, next.RatePerMinute = in.StoreMB, in.RatePerMinute
 	next.TelegramChat, next.BackupEvery, next.AlertsOff = in.TelegramChat, in.BackupEvery, in.AlertsOff
 	next.TrustProxy, next.Blocked, next.Timezone = in.TrustProxy, blocked, in.Timezone
-	next.TelegramUser = in.TelegramUser
+	next.TelegramUser, next.APIDomain = in.TelegramUser, in.APIDomain
 	return s.save(next)
 }
 
