@@ -1,7 +1,8 @@
 # First steps
 
 1. **Sign in** with your owner key. It stays in that browser tab only.
-2. Follow **Setup**: it lists what a new server needs and ticks what is done.
+2. Follow the setup checklist (later under **Settings**): it lists what a new
+   server needs and ticks what is done.
 3. **New project.** A project holds its own tables, store, webhooks, jobs and
    keys. Names are small letters, digits and `-`.
 4. Add what you need from the project's tabs.

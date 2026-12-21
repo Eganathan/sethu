@@ -82,3 +82,10 @@ ol.list { list-style: none; }
 .result pre { margin-bottom: 0; }
 .docs td { overflow-wrap: anywhere; }
 .docs pre { margin-bottom: var(--ek-space-2); }
+.bar-icons { display: flex; gap: var(--ek-space-1); margin-left: auto; }
+/* On a narrow screen the icons stay top right and the links take the next row. */
+@media (max-width: 600px) {
+  .bar nav { order: 1; flex-basis: 100%; margin-right: 0; }
+}
+.icon-button { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; min-height: 40px; padding: 0; border-color: transparent; color: var(--ek-muted); }
+.icon-button:hover { color: var(--ek-text); background: var(--ek-soft); }

@@ -97,7 +97,7 @@ try {
   await see('Owner key')
   const ownerKey = readFileSync(dir + 'owner.key', 'utf8').trim()
   await fill('Owner key', ownerKey); await click('Sign in'); await see('New project'); step('sign in')
-  await click('Setup'); await see('Set up Sethu'); await see('still in a file'); await shot('0-setup')
+  await click('Settings'); await click('Setup checklist'); await see('Set up Sethu'); await see('still in a file'); await shot('0-setup')
   await click('I have saved it: delete the file'); await see('The key file is gone'); step('setup: key file removed, steps listed')
   await click('Projects'); await see('New project')
 
@@ -240,6 +240,10 @@ try {
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 760, deviceScaleFactor: 1, mobile: true })
   await click('Health'); await see('Memory in use'); await shot('8-phone')
   expect('sideways scroll on a phone', await js('document.documentElement.scrollWidth<=window.innerWidth'), true); step('fits a phone')
+  await shot('16-topbar-phone')
+  await js(`document.querySelector('[aria-label="Use the light theme"]').click()`); await sleep(300)
+  expect('theme', await js('document.documentElement.dataset.theme'), 'light'); await shot('17-topbar-light')
+  await js(`document.querySelector('[aria-label="Sign out"]').click()`); await see('Owner key'); step('the theme and sign-out icons at the top right')
 } catch (failure) {
   console.log('FAIL ' + failure.message); process.exitCode = 1; await shot?.('fail')
 } finally {

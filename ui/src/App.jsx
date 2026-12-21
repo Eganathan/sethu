@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { getKey, setKey } from './api.js'
 import SignIn from './pages/SignIn.jsx'
+import IconButton from './components/IconButton.jsx'
 import Projects from './pages/Projects.jsx'
 import Project from './pages/Project.jsx'
 import Settings from './pages/Settings.jsx'
 import Health from './pages/Health.jsx'
 import Setup from './pages/Setup.jsx'
 import Scripts from './pages/Scripts.jsx'
-import Button from './components/Button.jsx'
 
 // Addresses live after the #, so the server only ever serves one page.
 const read = () => window.location.hash.replace(/^#\/?/, '').split('/').filter(Boolean)
@@ -38,18 +38,21 @@ export default function App() {
 
   const [section, name, tab, sub, view] = route
   const at = ['settings', 'health', 'setup', 'scripts'].includes(section) ? section : 'projects'
+  // Setup lives under Settings in the bar.
+  const tabbed = at === 'setup' ? 'settings' : at
   return <>
     <header className="bar">
       <a className="brand" href="#/">Sethu</a>
       <nav aria-label="Main">
-        <a href="#/" aria-current={at === 'projects' ? 'page' : undefined}>Projects</a>
-        <a href="#/scripts" aria-current={at === 'scripts' ? 'page' : undefined}>Scripts</a>
-        <a href="#/setup" aria-current={at === 'setup' ? 'page' : undefined}>Setup</a>
-        <a href="#/health" aria-current={at === 'health' ? 'page' : undefined}>Health</a>
-        <a href="#/settings" aria-current={at === 'settings' ? 'page' : undefined}>Settings</a>
+        <a href="#/" aria-current={tabbed === 'projects' ? 'page' : undefined}>Projects</a>
+        <a href="#/scripts" aria-current={tabbed === 'scripts' ? 'page' : undefined}>Scripts</a>
+        <a href="#/health" aria-current={tabbed === 'health' ? 'page' : undefined}>Health</a>
+        <a href="#/settings" aria-current={tabbed === 'settings' ? 'page' : undefined}>Settings</a>
       </nav>
-      <Button variant="text" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? 'Light' : 'Dark'}</Button>
-      <Button variant="text" onClick={signOut}>Sign out</Button>
+      <div className="bar-icons">
+        <IconButton icon={theme === 'dark' ? 'sun' : 'moon'} label={`Use the ${theme === 'dark' ? 'light' : 'dark'} theme`} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} />
+        <IconButton icon="logout" label="Sign out" onClick={signOut} />
+      </div>
     </header>
     <main>
       {at === 'scripts' ? <Scripts failed={failed} />

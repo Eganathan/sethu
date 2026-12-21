@@ -24,7 +24,12 @@ export default function Settings({ failed }) {
   }
 
   return <>
-    <div className="head"><h1>Settings</h1></div>
+    <div className="head">
+      <h1>Settings</h1>
+      <div className="actions">
+        <a href="#/setup">Setup checklist</a>
+      </div>
+    </div>
     <section className="card">
       <h2>Your owner key</h2>
       <p className="muted">Replace it whenever you like. The old one stops working at once. Project keys are not affected.</p>
