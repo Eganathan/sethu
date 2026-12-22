@@ -10,6 +10,7 @@ import Health from './pages/Health.jsx'
 import Setup from './pages/Setup.jsx'
 import Scripts from './pages/Scripts.jsx'
 import Connections from './pages/Connections.jsx'
+import Search from './components/Search.jsx'
 
 // Addresses live after the #, so the server only ever serves one page.
 const read = () => window.location.hash.replace(/^#\/?/, '').split('/').filter(Boolean)
@@ -41,7 +42,7 @@ export default function App() {
   const [section, name, tab, sub, view] = route
   const at = ['settings', 'health', 'setup', 'scripts', 'connections'].includes(section) ? section : 'projects'
   // Setup lives under Settings in the rail.
-  const tabbed = at === 'setup' ? 'settings' : at
+  const tabbed = at === 'setup' || at === 'health' ? 'settings' : at
   const place = (id, icon, label) => <a href={id === 'projects' ? '#/' : `#/${id}`} aria-current={tabbed === id ? 'page' : undefined}>
     <Icon name={icon} /><span>{label}</span>
   </a>
@@ -53,21 +54,21 @@ export default function App() {
         {place('scripts', 'scripts', 'Scripts')}
         {place('connections', 'plug', 'Connections')}
         <div className="rail-end">
-          {place('health', 'health', 'Health')}
           {place('settings', 'settings', 'Settings')}
         </div>
       </nav>
+    </header>
+    <div className="top">
+      <Search />
       <div className="bar-icons">
         <IconButton icon="help" label="Help for this screen (opens the guide)" href={helpFor(route)} />
-        <IconButton icon={theme === 'dark' ? 'sun' : 'moon'} label={`Use the ${theme === 'dark' ? 'light' : 'dark'} theme`} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} />
-        <IconButton icon="logout" label="Sign out" onClick={signOut} />
       </div>
-    </header>
+    </div>
     <main>
       {at === 'scripts' ? <Scripts failed={failed} />
         : at === 'connections' ? <Connections key={name || ''} which={name || ''} failed={failed} />
         : at === 'setup' ? <Setup failed={failed} />
-        : at === 'settings' ? <Settings failed={failed} />
+        : at === 'settings' ? <Settings failed={failed} theme={theme} setTheme={setTheme} signOut={signOut} />
         : at === 'health' ? <Health failed={failed} />
           : section === 'projects' && name ? <Project key={name} name={name} tab={tab || 'activity'} sub={sub || ''} view={view || ''} failed={failed} />
             : <Projects failed={failed} />}

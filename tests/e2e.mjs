@@ -197,7 +197,12 @@ try {
   await click('Cron jobs'); await click('New job'); await fill('How often', 'custom'); await click('Examples'); await click('0 9 * * 1-5'); await see('Next runs')
   await click('Cancel'); step('cron help fills the schedule')
 
-  await click('Health'); await see('Memory in use'); await see('Traffic'); await shot('6-health'); step('health page')
+  const look = async (query, hit) => { await js(`document.querySelector('.search input').focus()`); await sleep(400)
+    await js(`(()=>{const e=document.querySelector('.search input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,${JSON.stringify(query)});e.dispatchEvent(new Event('input',{bubbles:true}))})()`); await see(hit) }
+  await look('bot tokn', 'Telegram'); await shot('18-search'); await js(`document.querySelector('.found button').click()`); await see('Bot token')
+  expect('a slip still finds Telegram', await js('location.hash'), '#/connections/telegram')
+  await look('export', 'Backup'); await look('dark', 'Theme'); await look('qqqq', 'Nothing by that name'); await js(`document.querySelector('.search input').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))`); await gone('Nothing by that name'); step('search finds screens and settings, a slip and all')
+  await js(`location.hash='#/health'`); await see('Memory in use'); await see('Traffic'); await shot('6-health'); step('health page')
   await click('Settings'); await fill('Keep finished events', '14'); await click('Save settings'); await see('Settings saved'); await click('Connections'); await see('Not set up'); await shot('12-connections'); await js(`location.hash='#/connections/ai'`); await see('used today'); await shot('12-ai'); await js(`location.hash='#/connections/signin'`); await see('Firebase project ID'); await fill('Firebase project ID', 'my-sites')
   await fill('Allowed websites', 'example.com\n*.example.com'); await click('Save'); await see('Saved.')
   const preflight = origin => fetch(base + '/api/v1/demo/posts', { method: 'OPTIONS', headers: { Origin: origin } }).then(r => r.headers.get('access-control-allow-origin'))
@@ -237,16 +242,16 @@ try {
   await click('Settings'); await click('Replace key'); await click('Replace'); await see('Shown only once'); await click('I have saved it')
   expect('old owner key', await fetch(base + '/api/v1/system', { headers: { 'X-API-Key': ownerKey } }).then(r => r.status), 401); step('owner key replaced')
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 760, deviceScaleFactor: 1, mobile: true })
-  await click('Health'); await see('Memory in use'); await shot('8-phone')
+  await js(`location.hash='#/health'`); await see('Memory in use'); await shot('8-phone')
   expect('sideways scroll on a phone', await js('document.documentElement.scrollWidth<=window.innerWidth'), true); step('fits a phone')
   await shot('16-topbar-phone')
-  await js(`document.querySelector('[aria-label="Use the light theme"]').click()`); await sleep(300)
+  await js(`location.hash = '#/settings'`); await click('Use the light theme'); await sleep(300)
   expect('theme', await js('document.documentElement.dataset.theme'), 'light'); await shot('17-topbar-light')
   await js(`location.hash = '#/scripts'`); await sleep(300)
   expect('help on scripts', await js(`document.querySelector('.bar-icons a').href`), 'https://sethu.eknath.dev/guides/scripts.html')
   await js(`location.hash = '#/settings'`); await sleep(300)
   expect('help on settings', await js(`document.querySelector('.bar-icons a').href`), 'https://sethu.eknath.dev/guides/')
-  await js(`document.querySelector('[aria-label="Sign out"]').click()`); await see('Owner key'); step('the help, theme and sign-out icons at the top right')
+  await click('Sign out'); await see('Owner key'); step('help at the top; theme and sign-out in Settings')
 } catch (failure) {
   console.log('FAIL ' + failure.message); process.exitCode = 1; await shot?.('fail')
 } finally {
