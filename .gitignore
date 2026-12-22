@@ -8,6 +8,8 @@ config.json
 /ui/dist
 /projects.json
 /owner.key
+/definitions.json
+/secrets.json
 /dist
 
 # Hugo
