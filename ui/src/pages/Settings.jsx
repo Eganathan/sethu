@@ -72,6 +72,11 @@ function ServerForm({ system, failed }) {
   const [token, setToken] = useState('')
   const [tokenSet, setTokenSet] = useState(system.telegram_token_set)
   const [every, setEvery] = useState(settings.backup_every)
+  const [aiKey, setAiKey] = useState('')
+  const [aiKeySet, setAiKeySet] = useState(system.gemini_key_set)
+  const [aiModel, setAiModel] = useState(settings.ai_model)
+  const [aiPerDay, setAiPerDay] = useState(settings.ai_per_day || '')
+  const [aiNote, setAiNote] = useState('')
   const [alerts, setAlerts] = useState(!settings.alerts_off)
   const [zone, setZone] = useState(settings.timezone)
   const [apiDomain, setApiDomain] = useState(settings.api_domain)
@@ -92,12 +97,23 @@ function ServerForm({ system, failed }) {
     }
   }
 
+  async function askAI() {
+    setAiNote('Asking…')
+    try {
+      const { data } = await api('/ai', { method: 'POST', body: { prompt: 'Reply with the one word: ready' } })
+      setAiNote(`${data.model} answered: ${data.text}`)
+    } catch (failure) {
+      setAiNote(failed(failure))
+    }
+  }
+
   async function save(event) {
     event.preventDefault()
     setMessage('')
     try {
       const { data } = await api('/settings', { method: 'PATCH', body: {
         timezone: zone, api_domain: apiDomain.trim(), telegram_chat: chat.trim(), alerts_off: !alerts, backup_every: every, trust_proxy: trust, blocked: blocked.split(/[\s,]+/).filter(Boolean),
+        ai_model: aiModel.trim(), ai_per_day: Number(aiPerDay), ...(aiKey ? { gemini_key: aiKey.trim() } : {}),
         ...(token ? { telegram_token: token.trim() } : {}), ...(passphrase ? { backup_passphrase: passphrase } : {}),
         firebase_project: firebase.trim(), allowed_sites: sites.split('\n'),
         event_days: Number(days), store_mb: Number(store), rate_per_minute: Number(perMinute),
@@ -105,6 +121,7 @@ function ServerForm({ system, failed }) {
       setSites(data.allowed_sites.join('\n'))
       setBlocked(data.blocked.join('\n'))
       if (token) { setTokenSet(true); setToken('') }
+      if (aiKey) { setAiKeySet(true); setAiKey('') }
       if (passphrase) { setPassSet(true); setPassphrase('') }
       setMessage('Settings saved.')
     } catch (failure) {
@@ -144,6 +161,17 @@ function ServerForm({ system, failed }) {
       </label>
       <label className="check"><input type="checkbox" checked={alerts} onChange={e => setAlerts(e.target.checked)} /> Tell me when a webhook, job or backup fails (at most once an hour for each)</label>
       <Button onClick={() => send('/telegram/test', () => 'Sent. Look in Telegram.')}>Send a test message</Button>
+    </section>
+    <section className="card">
+      <h2>AI model (Gemini)</h2>
+      <p className="muted">Sethu keeps the key. A project key with “Ask the AI model” can then ask questions. On Google’s free tier what you send may be used to improve their products, so send nothing private unless billing is on.</p>
+      <label>API key {aiKeySet && <small className="ok">one is saved</small>}
+        <input type="password" autoComplete="off" value={aiKey} onChange={e => setAiKey(e.target.value)} placeholder={aiKeySet ? 'Leave empty to keep it' : 'From Google AI Studio'} />
+      </label>
+      <label>Model<input value={aiModel} onChange={e => setAiModel(e.target.value)} placeholder="gemini-helium" /></label>
+      <label>Calls a day, at most<input type="number" min={1} max={10000} value={aiPerDay} onChange={e => setAiPerDay(e.target.value)} placeholder="50" /></label>
+      <Button onClick={askAI}>Ask a test question (save first)</Button>
+      <p role="status">{aiNote}</p>
     </section>
     <section className="card">
       <h2>Scheduled backup</h2>

@@ -139,6 +139,7 @@ func (p *Platform) system(w http.ResponseWriter, r *http.Request) {
 		"webhooks_not_ready": notReady,
 		"key_file":           p.keyFile() != "",
 		"telegram_token_set": p.Defs.Secret(telegramToken) != "",
+		"gemini_key_set":     p.Defs.Secret(geminiKey) != "",
 		"commands_on":        p.Defs.Secret(commandsSecret) != "",
 		"passphrase_set":     p.Defs.Secret(backupPassphrase) != "",
 		"last_backup":        p.lastBackup.Load(),
@@ -180,6 +181,8 @@ func (p *Platform) updateSettings(w http.ResponseWriter, r *http.Request) {
 		StoreMB         *int      `json:"store_mb"`
 		RatePerMinute   *int      `json:"rate_per_minute"`
 		TelegramChat    *string   `json:"telegram_chat"`
+		AIModel         *string   `json:"ai_model"`
+		AIPerDay        *int      `json:"ai_per_day"`
 		BackupEvery     *string   `json:"backup_every"`
 		AlertsOff       *bool     `json:"alerts_off"`
 		Timezone        *string   `json:"timezone"`
@@ -188,6 +191,7 @@ func (p *Platform) updateSettings(w http.ResponseWriter, r *http.Request) {
 		Blocked         *[]string `json:"blocked"`
 		// Written, never read back. "" removes.
 		TelegramToken    *string `json:"telegram_token"`
+		GeminiKey        *string `json:"gemini_key"`
 		BackupPassphrase *string `json:"backup_passphrase"`
 	}
 	if !p.decode(w, r, &in, 8192) {
@@ -200,6 +204,8 @@ func (p *Platform) updateSettings(w http.ResponseWriter, r *http.Request) {
 	set(&s.StoreMB, in.StoreMB)
 	set(&s.RatePerMinute, in.RatePerMinute)
 	set(&s.TelegramChat, in.TelegramChat)
+	set(&s.AIModel, in.AIModel)
+	set(&s.AIPerDay, in.AIPerDay)
 	set(&s.BackupEvery, in.BackupEvery)
 	set(&s.AlertsOff, in.AlertsOff)
 	set(&s.Timezone, in.Timezone)
@@ -213,6 +219,10 @@ func (p *Platform) updateSettings(w http.ResponseWriter, r *http.Request) {
 	set(&s.Blocked, in.Blocked)
 	if t := in.TelegramToken; t != nil && *t != "" && !botToken.MatchString(*t) {
 		p.fail(w, r, 422, "VALIDATION_FAILED", "A bot token looks like 123456:ABC-def, as BotFather gives it.", false)
+		return
+	}
+	if k := in.GeminiKey; k != nil && *k != "" && !geminiKeyPattern.MatchString(*k) {
+		p.fail(w, r, 422, "VALIDATION_FAILED", "That does not look like an API key. Copy it from Google AI Studio.", false)
 		return
 	}
 	if pass := in.BackupPassphrase; pass != nil && *pass != "" && len(*pass) < 12 {
@@ -231,7 +241,7 @@ func (p *Platform) updateSettings(w http.ResponseWriter, r *http.Request) {
 		p.tableFailed(w, r, err)
 		return
 	}
-	for name, value := range map[string]*string{telegramToken: in.TelegramToken, backupPassphrase: in.BackupPassphrase} {
+	for name, value := range map[string]*string{telegramToken: in.TelegramToken, backupPassphrase: in.BackupPassphrase, geminiKey: in.GeminiKey} {
 		if value != nil {
 			if err := p.Defs.SetNamedSecret(name, *value); err != nil {
 				p.failed(w, r, err)

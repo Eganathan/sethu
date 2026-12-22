@@ -70,6 +70,7 @@ type Platform struct {
 	Quota    int64        // bytes a project's store may hold
 	// TelegramAPI is the bot API's address; tests point it elsewhere.
 	TelegramAPI   string
+	GeminiAPI     string // the model's address; tests point it elsewhere
 	ScriptTimeout time.Duration
 	lastBackup    atomic.Pointer[backupNote]
 	alerts        alerts
@@ -98,7 +99,7 @@ type rateWindow struct {
 
 func New(cfg config.Config, st *store.Store, prj *projects.Store, defs *definitions.Store) *Platform {
 	p := &Platform{Cfg: cfg, Store: st, Projects: prj, Defs: defs, Log: slog.Default(),
-		Client: &http.Client{Timeout: 10 * time.Second}, Quota: StoreQuotaBytes, TelegramAPI: "https://api.telegram.org", ScriptTimeout: ScriptTimeout,
+		Client: &http.Client{Timeout: 10 * time.Second}, Quota: StoreQuotaBytes, TelegramAPI: "https://api.telegram.org", GeminiAPI: "https://generativelanguage.googleapis.com", ScriptTimeout: ScriptTimeout,
 		started: time.Now(), wake: make(chan struct{}, 1),
 		alerts: alerts{sent: map[string]time.Time{}, skipped: map[string]int{}, failing: map[string]bool{}}}
 	p.Resolver = auth.Resolver{Store: st, Identities: cfg.Identities}

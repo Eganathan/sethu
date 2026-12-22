@@ -82,3 +82,14 @@ func (s *Store) LastPayload(project, source string) (string, error) {
 		WHERE project=? AND source=? AND type='webhook' ORDER BY seq DESC LIMIT 1),'')`, project, source).Scan(&payload)
 	return payload, err
 }
+
+// TakeAICall counts one model call today, unless the limit is already reached.
+func (s *Store) TakeAICall(limit int) (bool, error) {
+	res, err := s.db.Exec(`INSERT INTO daily_ai(day,calls) VALUES(?,1)
+		ON CONFLICT(day) DO UPDATE SET calls=calls+1 WHERE calls<?`, dayOf(time.Now()), limit)
+	if err != nil {
+		return false, err
+	}
+	n, err := res.RowsAffected()
+	return n > 0, err
+}

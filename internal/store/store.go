@@ -166,6 +166,7 @@ var migrations = []string{
 	`CREATE TABLE IF NOT EXISTS daily_traffic (
 		day TEXT PRIMARY KEY, requests INTEGER NOT NULL DEFAULT 0,
 		bytes_in INTEGER NOT NULL DEFAULT 0, bytes_out INTEGER NOT NULL DEFAULT 0)`,
+	`CREATE TABLE IF NOT EXISTS daily_ai (day TEXT PRIMARY KEY, calls INTEGER NOT NULL)`,
 }
 
 // countTrigger keeps usage_bytes in step with one kind of change.

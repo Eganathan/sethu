@@ -48,6 +48,8 @@ type file struct {
 	Blocked    []string `json:"blocked,omitempty"`    // addresses and ranges refused
 	Timezone   string   `json:"timezone,omitempty"`   // for new schedules and messages
 	APIDomain  string   `json:"api_domain,omitempty"` // serves short data addresses only
+	AIModel    string   `json:"ai_model,omitempty"`   // "" uses the built-in one
+	AIPerDay   int      `json:"ai_per_day,omitempty"` // 0 uses the built-in limit
 }
 
 type Store struct {
@@ -306,6 +308,8 @@ type Settings struct {
 	Blocked         []string `json:"blocked"`
 	Timezone        string   `json:"timezone"`
 	APIDomain       string   `json:"api_domain"`
+	AIModel         string   `json:"ai_model"`
+	AIPerDay        int      `json:"ai_per_day"`
 }
 
 func (s *Store) Settings() Settings {
@@ -314,10 +318,12 @@ func (s *Store) Settings() Settings {
 	return Settings{EventDays: s.data.EventDays, FirebaseProject: s.data.FirebaseProject,
 		AllowedSites: append([]string{}, s.data.AllowedSites...), StoreMB: s.data.StoreMB, RatePerMinute: s.data.RatePerMinute,
 		TelegramChat: s.data.TelegramChat, TelegramUser: s.data.TelegramUser, BackupEvery: s.data.BackupEvery, AlertsOff: s.data.AlertsOff, TrustProxy: s.data.TrustProxy,
-		Blocked: append([]string{}, s.data.Blocked...), Timezone: s.data.Timezone, APIDomain: s.data.APIDomain}
+		Blocked: append([]string{}, s.data.Blocked...), Timezone: s.data.Timezone, APIDomain: s.data.APIDomain,
+		AIModel: s.data.AIModel, AIPerDay: s.data.AIPerDay}
 }
 
 var (
+	modelPattern    = regexp.MustCompile(`^[a-z0-9.-]{3,60}$`)
 	firebasePattern = regexp.MustCompile(`^[a-z0-9-]{4,40}$`)
 	domainPattern   = regexp.MustCompile(`^([a-z0-9-]{1,63}\.)+[a-z]{2,63}$`)
 	sitePattern     = regexp.MustCompile(`^(https?://)?(\*\.)?[a-z0-9.-]+(:[0-9]{1,5})?$`)
@@ -325,6 +331,10 @@ var (
 
 func (s *Store) SetSettings(in Settings) error {
 	switch {
+	case in.AIModel != "" && !modelPattern.MatchString(in.AIModel):
+		return fmt.Errorf("%w: a model name is small letters, digits, . and -", ErrInvalid)
+	case in.AIPerDay < 0 || in.AIPerDay > 10_000:
+		return fmt.Errorf("%w: model calls a day are 1 to 10000, or 0 for the default", ErrInvalid)
 	case in.EventDays < 0 || in.EventDays > 3650:
 		return fmt.Errorf("%w: keep events for 0 (always) to 3650 days", ErrInvalid)
 	case in.FirebaseProject != "" && !firebasePattern.MatchString(in.FirebaseProject):
@@ -380,6 +390,7 @@ func (s *Store) SetSettings(in Settings) error {
 	next.TelegramChat, next.BackupEvery, next.AlertsOff = in.TelegramChat, in.BackupEvery, in.AlertsOff
 	next.TrustProxy, next.Blocked, next.Timezone = in.TrustProxy, blocked, in.Timezone
 	next.TelegramUser, next.APIDomain = in.TelegramUser, in.APIDomain
+	next.AIModel, next.AIPerDay = in.AIModel, in.AIPerDay
 	return s.save(next)
 }
 
