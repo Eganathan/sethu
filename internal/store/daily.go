@@ -83,6 +83,12 @@ func (s *Store) LastPayload(project, source string) (string, error) {
 	return payload, err
 }
 
+// AICallsToday is how many model calls have been counted today.
+func (s *Store) AICallsToday() (n int) {
+	_ = s.db.QueryRow(`SELECT calls FROM daily_ai WHERE day=?`, dayOf(time.Now())).Scan(&n)
+	return n
+}
+
 // TakeAICall counts one model call today, unless the limit is already reached.
 func (s *Store) TakeAICall(limit int) (bool, error) {
 	res, err := s.db.Exec(`INSERT INTO daily_ai(day,calls) VALUES(?,1)

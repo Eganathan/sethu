@@ -155,7 +155,7 @@ func (p *Platform) ai(w http.ResponseWriter, r *http.Request) {
 func (p *Platform) takeModelCall(w http.ResponseWriter, r *http.Request) (string, bool) {
 	key := p.Defs.Secret(geminiKey)
 	if key == "" {
-		p.fail(w, r, 409, "NOT_SET_UP", "Add a Gemini API key in Settings.", false)
+		p.fail(w, r, 409, "NOT_SET_UP", "Add a Gemini API key under Connections.", false)
 		return "", false
 	}
 	limit := p.Defs.Settings().AIPerDay
@@ -169,7 +169,7 @@ func (p *Platform) takeModelCall(w http.ResponseWriter, r *http.Request) (string
 		return "", false
 	}
 	if !ok {
-		p.fail(w, r, 429, "DAILY_LIMIT", fmt.Sprintf("Today's %d model calls are used. The limit is in Settings.", limit), false)
+		p.fail(w, r, 429, "DAILY_LIMIT", fmt.Sprintf("Today's %d model calls are used. The limit is under Connections.", limit), false)
 	}
 	return key, ok
 }

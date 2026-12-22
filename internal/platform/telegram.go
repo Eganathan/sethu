@@ -23,7 +23,7 @@ const telegramToken = "telegram:token"
 // telegramLimit is the largest file a bot may send.
 const telegramLimit = 49 << 20
 
-var errNoTelegram = errors.New("Telegram is not set up: add the bot token and chat in Settings")
+var errNoTelegram = errors.New("Telegram is not set up: add the bot token and chat under Connections")
 
 // telegramResult posts to the bot API and returns its result. The token is
 // part of the address, so no error from here may carry the address.

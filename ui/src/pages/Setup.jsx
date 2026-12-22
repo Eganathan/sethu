@@ -35,11 +35,11 @@ export default function Setup({ failed }) {
       <p>You are on <code>{origin}</code>. {local ? 'That is this computer only. On a server, point a domain at it through a proxy that handles HTTPS.'
         : protocol === 'https:' ? 'Good.' : 'Put HTTPS in front before using your key over a network.'}</p>],
     ['Get told when something fails', telegram,
-      <p>Add a Telegram bot in <a href="#/settings">Settings</a> and send a test message.</p>],
+      <p>Add a Telegram bot in <a href="#/connections/telegram">Connections</a> and send a test message.</p>],
     ['Schedule a backup', !!s.settings.backup_every,
       <p>Weekly or monthly to Telegram, encrypted with a passphrase. <a href="#/settings">Settings</a></p>],
     ['Sign-in for your websites (optional)', !!s.settings.firebase_project,
-      <p>Only if web apps will call your tables. <a href="#/settings">Settings</a></p>],
+      <p>Only if web apps will call your tables. <a href="#/connections/signin">Connections</a></p>],
   ]
   const done = steps.filter(([, ok]) => ok).length
 

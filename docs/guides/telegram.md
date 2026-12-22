@@ -5,14 +5,14 @@
 3. Find your chat number: open
    `https://api.telegram.org/botTOKEN/getUpdates` (with your token) and read
    `chat.id`.
-4. In **Settings**, save the token and chat, then **Send a test message**.
+4. Under **Connections**, **Telegram**, save the token and chat, then **Send a test message**.
 
 You are then told when a webhook, job or scheduled backup gives up, at most
 once an hour for each. The message never includes what was received.
 
 ## Commands
 
-In **Settings**, under **Telegram commands**, send your bot any message, press
+Under **Connections**, **Telegram**, in **Telegram commands**, send your bot any message, press
 **Find my ID**, choose yourself and **Turn on**. Your server needs its public
 https address for this.
 

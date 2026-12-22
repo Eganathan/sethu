@@ -1,0 +1,78 @@
+import { useState } from 'react'
+import { api } from '../../api.js'
+import Button from '../../components/Button.jsx'
+import useSave from './useSave.js'
+
+export default function Telegram({ system, failed, reload }) {
+  const [chat, setChat] = useState(system.settings.telegram_chat)
+  const [token, setToken] = useState('')
+  const [alerts, setAlerts] = useState(!system.settings.alerts_off)
+  const [note, setNote] = useState('')
+  const [message, save] = useSave(failed, reload)
+  const tokenSet = system.telegram_token_set
+
+  async function test() {
+    setNote('Sending…')
+    try {
+      await api('/telegram/test', { method: 'POST' })
+      setNote('Sent. Look in Telegram.')
+    } catch (failure) {
+      setNote(failed(failure))
+    }
+  }
+
+  return <>
+    <form className="card" onSubmit={e => save(e, { telegram_chat: chat.trim(), alerts_off: !alerts, ...(token ? { telegram_token: token.trim() } : {}) }, () => setToken(''))}>
+      <p className="muted">Make a bot with @BotFather, send it a message, then use your chat’s number.</p>
+      <label>Bot token {tokenSet && <small className="ok">one is saved</small>}
+        <input type="password" autoComplete="off" value={token} onChange={e => setToken(e.target.value)} placeholder={tokenSet ? 'Leave empty to keep it' : '123456:ABC…'} />
+      </label>
+      <label>Default chat<input value={chat} onChange={e => setChat(e.target.value)} placeholder="123456789, @channel or -100…:topic" />
+        <small className="muted">A project can name its own chat or topic under Edit. Every message is labelled, such as #blog #failure.</small>
+      </label>
+      <label className="check"><input type="checkbox" checked={alerts} onChange={e => setAlerts(e.target.checked)} /> Tell me when a webhook, job or backup fails (at most once an hour for each)</label>
+      <div className="actions">
+        <Button type="submit" variant="primary">Save</Button>
+        <Button onClick={test}>Send a test message</Button>
+      </div>
+      <p role="status">{message} {note}</p>
+    </form>
+    <Commands system={system} failed={failed} />
+  </>
+}
+
+// Commands lets the owner ask the bot for things, such as /status.
+function Commands({ system, failed }) {
+  const [on, setOn] = useState(system.commands_on)
+  const [user, setUser] = useState(system.settings.telegram_user || '')
+  const [senders, setSenders] = useState([])
+  const [note, setNote] = useState('')
+  const here = window.location.origin
+
+  async function act(work, done) {
+    setNote('Working…')
+    try {
+      await work()
+      setNote(done)
+    } catch (failure) {
+      setNote(failed(failure))
+    }
+  }
+
+  return <section className="card">
+    <h2>Telegram commands</h2>
+    <p className="muted">Ask your bot for <code>/status</code> or <code>/failures</code>, or <code>/run</code>, <code>/pause</code> and <code>/resume</code> a job. Only your account is answered. Save the bot token above first.</p>
+    {on ? <>
+      <p className="ok">On, for user {user}.</p>
+      <Button onClick={() => act(async () => { await api('/telegram/commands', { method: 'DELETE' }); setOn(false) }, 'Turned off.')}>Turn off</Button>
+    </> : <>
+      <label>Your Telegram user ID<input value={user} onChange={e => setUser(e.target.value.trim())} inputMode="numeric" /></label>
+      <Button onClick={() => act(async () => setSenders((await api('/telegram/senders', { method: 'POST' })).data), 'Send your bot a message first if you are not listed.')}>Find my ID</Button>
+      <div className="chips">{senders.map(s => <Button key={s.id} variant="text" onClick={() => setUser(s.id)}>{s.name} · {s.id}</Button>)}</div>
+      {!here.startsWith('https:') && <p className="warn">Telegram needs a public https address; you are on {here}.</p>}
+      <Button variant="primary" onClick={() => act(async () => { await api('/telegram/commands', { method: 'POST', body: { url: here, user_id: user } }); setOn(true) }, 'Commands are on. Try /status.')}>Turn on</Button>
+      <p className="muted">A bot delivers to one address: do not use this bot for another webhook.</p>
+    </>}
+    <p role="status">{note}</p>
+  </section>
+}

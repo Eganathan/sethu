@@ -6,7 +6,7 @@ Sethu can hold your Gemini API key and answer questions for your projects, so
 no app or agent needs the key itself.
 
 1. Make a key in [Google AI Studio](https://aistudio.google.com/apikey).
-2. In **Settings**, under **AI model**, save it, then ask a test question.
+2. Under **Connections**, **AI model**, save it, then ask a test question.
 3. In a project, make a key with **Ask the AI model**.
 
 ```bash

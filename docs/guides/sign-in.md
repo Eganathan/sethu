@@ -3,7 +3,7 @@
 One Firebase project serves all your sites. Sethu only checks its tokens.
 
 1. In the Firebase console, turn on a sign-in method and copy the **Project ID**.
-2. In Sethu's **Settings**, save the ID, and list your websites, one per line:
+2. In Sethu, under **Connections**, **Sign-in**, save the ID, and list your websites, one per line:
 
    ```
    example.com

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { getKey, setKey } from './api.js'
 import SignIn from './pages/SignIn.jsx'
-import IconButton from './components/IconButton.jsx'
+import IconButton, { Icon } from './components/IconButton.jsx'
 import { helpFor } from './help.js'
 import Projects from './pages/Projects.jsx'
 import Project from './pages/Project.jsx'
@@ -9,6 +9,7 @@ import Settings from './pages/Settings.jsx'
 import Health from './pages/Health.jsx'
 import Setup from './pages/Setup.jsx'
 import Scripts from './pages/Scripts.jsx'
+import Connections from './pages/Connections.jsx'
 
 // Addresses live after the #, so the server only ever serves one page.
 const read = () => window.location.hash.replace(/^#\/?/, '').split('/').filter(Boolean)
@@ -38,17 +39,23 @@ export default function App() {
   if (!signedIn) return <SignIn onSignedIn={() => setSignedIn(true)} />
 
   const [section, name, tab, sub, view] = route
-  const at = ['settings', 'health', 'setup', 'scripts'].includes(section) ? section : 'projects'
-  // Setup lives under Settings in the bar.
+  const at = ['settings', 'health', 'setup', 'scripts', 'connections'].includes(section) ? section : 'projects'
+  // Setup lives under Settings in the rail.
   const tabbed = at === 'setup' ? 'settings' : at
+  const place = (id, icon, label) => <a href={id === 'projects' ? '#/' : `#/${id}`} aria-current={tabbed === id ? 'page' : undefined}>
+    <Icon name={icon} /><span>{label}</span>
+  </a>
   return <>
-    <header className="bar">
+    <header className="rail">
       <a className="brand" href="#/">Sethu</a>
       <nav aria-label="Main">
-        <a href="#/" aria-current={tabbed === 'projects' ? 'page' : undefined}>Projects</a>
-        <a href="#/scripts" aria-current={tabbed === 'scripts' ? 'page' : undefined}>Scripts</a>
-        <a href="#/health" aria-current={tabbed === 'health' ? 'page' : undefined}>Health</a>
-        <a href="#/settings" aria-current={tabbed === 'settings' ? 'page' : undefined}>Settings</a>
+        {place('projects', 'projects', 'Projects')}
+        {place('scripts', 'scripts', 'Scripts')}
+        {place('connections', 'plug', 'Connections')}
+        <div className="rail-end">
+          {place('health', 'health', 'Health')}
+          {place('settings', 'settings', 'Settings')}
+        </div>
       </nav>
       <div className="bar-icons">
         <IconButton icon="help" label="Help for this screen (opens the guide)" href={helpFor(route)} />
@@ -58,6 +65,7 @@ export default function App() {
     </header>
     <main>
       {at === 'scripts' ? <Scripts failed={failed} />
+        : at === 'connections' ? <Connections key={name || ''} which={name || ''} failed={failed} />
         : at === 'setup' ? <Setup failed={failed} />
         : at === 'settings' ? <Settings failed={failed} />
         : at === 'health' ? <Health failed={failed} />
