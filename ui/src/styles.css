@@ -107,3 +107,5 @@ ol.list { list-style: none; }
 }
 .icon-button { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; min-height: 40px; padding: 0; border: 1px solid transparent; border-radius: var(--ek-radius-pill); color: var(--ek-muted); }
 .icon-button:hover { color: var(--ek-text); background: var(--ek-soft); }
+.steps { padding-left: 1.2em; margin: 0 0 var(--ek-space-3); }
+.steps li { margin-bottom: var(--ek-space-2); }

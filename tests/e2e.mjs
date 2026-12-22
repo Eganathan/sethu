@@ -211,7 +211,7 @@ try {
   await fill('API domain', 'api.example.com'); await click('Save settings'); await see('Settings saved')
   await js(`location.hash='#/projects/demo/api'`); await see('https://api.example.com/demo/store'); await js(`location.hash='#/settings'`); await see('API domain'); await fill('API domain', ''); await click('Save settings'); await see('Settings saved')
   step('settings: an API domain gives short addresses')
-  await click('Connections'); await js(`location.hash='#/connections/telegram'`); await see('Bot token'); await fill('Bot token', botToken); await fill('Default chat', '-100123'); await click('Save'); await see('one is saved'); await click('Send a test message'); await see('Sent. Look in Telegram')
+  await click('Connections'); await js(`location.hash='#/connections/telegram'`); await see('Bot token'); await fill('Bot token', botToken); await fill('Default chat', '-100123'); await click('Save'); await see('one is saved'); await click('Find my chat number'); await see('Nothing yet'); await click('Send a test message'); await see('Sent. Look in Telegram')
   expect('test message', messages.at(-1), '#server\nSethu: Telegram is working.'); step('telegram: saved and tested')
   await fill('Your Telegram user ID', '42'); await click('Turn on'); await see('public https address'); step('telegram: commands need https')
   await js(`location.hash='#/projects/demo/cron'`); await click('New job'); await fill('Name', 'remind'); await fill('What to do', 'telegram'); await fill('Message', 'Drink water on {weekday} {oops}'); await click('Preview'); await see('Not filled: {oops}'); await fill('Message', 'Drink water '); await click('{project}'); await click('Preview'); await see('Drink water demo'); await fill('Message', 'Drink water'); await click('Save'); await see('remind')
@@ -257,7 +257,7 @@ try {
   await send('Emulation.clearDeviceMetricsOverride')
   const key = newKey
   await fill('Owner key', key); await click('Sign in'); await see('Artifacts'); await click('Artifacts'); await see('Not added'); await shot('19-artifacts')
-  await js(`location.hash='#/artifacts/announce'`); await see('Make a Telegram channel'); await fill('Channel', '@sethu_news'); await click('Add'); await see('New post')
+  await js(`location.hash='#/artifacts/announce'`); await see('make a channel'); await fill('Channel', '@sethu_news'); await click('Add'); await see('New post')
   await js(`(()=>{const e=document.querySelector('textarea');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(e,'Sethu has a new version');e.dispatchEvent(new Event('input',{bubbles:true}))})()`)
   await click('Post'); await see('Post to @sethu_news?'); await click('Post'); await see('Posted.'); await see('owner'); await shot('20-announce')
   expect('announced', messages.at(-1), 'Sethu has a new version'); step('artifacts: a post reaches the channel')

@@ -2,10 +2,9 @@
 
 1. In Telegram, message **@BotFather**, send `/newbot`, and copy the token.
 2. Send your new bot any message.
-3. Find your chat number: open
-   `https://api.telegram.org/botTOKEN/getUpdates` (with your token) and read
-   `chat.id`.
-4. Under **Connections**, **Telegram**, save the token and chat, then **Send a test message**.
+3. Under **Connections**, **Telegram**, save the token.
+4. Press **Find my chat number**, choose yourself, and **Save**.
+5. **Send a test message**.
 
 You are then told when a webhook, job or scheduled backup gives up, at most
 once an hour for each. The message never includes what was received.

@@ -9,7 +9,19 @@ export default function Telegram({ system, failed, reload }) {
   const [alerts, setAlerts] = useState(!system.settings.alerts_off)
   const [note, setNote] = useState('')
   const [message, save] = useSave(failed, reload)
+  const [found, setFound] = useState([])
   const tokenSet = system.telegram_token_set
+
+  async function find() {
+    setNote('Looking…')
+    try {
+      const { data } = await api('/telegram/senders', { method: 'POST' })
+      setFound(data)
+      setNote(data.length ? 'Choose yourself, then Save.' : 'Nothing yet. Open your bot in Telegram, press Start or send it a message, and try again.')
+    } catch (failure) {
+      setNote(failed(failure))
+    }
+  }
 
   async function test() {
     setNote('Sending…')
@@ -23,7 +35,12 @@ export default function Telegram({ system, failed, reload }) {
 
   return <>
     <form className="card" onSubmit={e => save(e, { telegram_chat: chat.trim(), alerts_off: !alerts, ...(token ? { telegram_token: token.trim() } : {}) }, () => setToken(''))}>
-      <p className="muted">Make a bot with @BotFather, send it a message, then use your chat’s number.</p>
+      <ol className="steps">
+        <li>In Telegram, open <a href="https://t.me/BotFather" target="_blank" rel="noreferrer">@BotFather</a>, send <code>/newbot</code> and follow it. It replies with a token: paste it below and <b>Save</b>.</li>
+        <li>Open your new bot and press <b>Start</b>.</li>
+        <li>Press <b>Find my chat number</b>, choose yourself, and <b>Save</b>.</li>
+        <li>Press <b>Send a test message</b>.</li>
+      </ol>
       <label>Bot token {tokenSet && <small className="ok">one is saved</small>}
         <input type="password" autoComplete="off" value={token} onChange={e => setToken(e.target.value)} placeholder={tokenSet ? 'Leave empty to keep it' : '123456:ABC…'} />
       </label>
@@ -33,8 +50,10 @@ export default function Telegram({ system, failed, reload }) {
       <label className="check"><input type="checkbox" checked={alerts} onChange={e => setAlerts(e.target.checked)} /> Tell me when a webhook, job or backup fails (at most once an hour for each)</label>
       <div className="actions">
         <Button type="submit" variant="primary">Save</Button>
+        <Button onClick={find} disabled={!tokenSet}>Find my chat number</Button>
         <Button onClick={test}>Send a test message</Button>
       </div>
+      {found.length > 0 && <div className="actions">{found.map(f => <Button key={f.id} onClick={() => { setChat(f.id); setFound([]); setNote('Now press Save.') }}>{f.name || 'Unnamed'} ({f.id})</Button>)}</div>}
       <p role="status">{message} {note}</p>
     </form>
     <Commands system={system} failed={failed} />

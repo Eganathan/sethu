@@ -16,7 +16,12 @@ export default function Announcements({ system, failed, reload }) {
 
   return <>
     <form className="card" onSubmit={e => save(e, { announce_channel: channel.trim() })}>
-      <p className="muted">Make a Telegram channel and add your bot as an admin that may post. {!system.telegram_token_set && <>First save the bot token under <a href="#/connections/telegram">Connections</a>.</>}</p>
+      {!system.telegram_token_set && <p className="alert">First set up your bot under <a href="#/connections/telegram">Connections, Telegram</a>.</p>}
+      <ol className="steps">
+        <li>In Telegram, make a channel (New Channel). Choose <b>Public</b> and give it a link, such as <code>t.me/yourchannel</code>.</li>
+        <li>Open the channel’s <b>Administrators</b>, add your bot, and let it post messages.</li>
+        <li>Below, write <code>@yourchannel</code>: the link’s last part with @ in front. Then <b>Add</b>.</li>
+      </ol>
       <label>Channel<input value={channel} onChange={e => setChannel(e.target.value)} placeholder="@yourchannel or -100…" /></label>
       <div className="actions">
         <Button type="submit" variant="primary">{on ? 'Save' : 'Add'}</Button>

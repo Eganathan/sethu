@@ -35,7 +35,11 @@ export default function SignInCode({ system, failed, reload }) {
   </section>
 
   return <form className="card" onSubmit={submit}>
-    <p className="muted">Your bot sends a 6-digit code to your own chat each time you sign in. Save the bot token and your chat number under <a href="#/connections/telegram">Connections</a> first.</p>
+    <p className="muted">Your bot sends a 6-digit code to your own chat each time you sign in.</p>
+    <ol className="steps">
+      <li>Set up your bot and your chat number under <a href="#/connections/telegram">Connections, Telegram</a>, and check that a test message arrives.</li>
+      <li>Press <b>Send me a code</b>, type the code here, and <b>Turn on</b>.</li>
+    </ol>
     {sent && <label>Code from Telegram<input inputMode="numeric" autoComplete="one-time-code" value={code} onChange={e => setCode(e.target.value)} required autoFocus /></label>}
     <div className="actions"><Button type="submit" variant="primary">{sent ? 'Turn on' : 'Send me a code'}</Button></div>
     <p role="status">{note}</p>
