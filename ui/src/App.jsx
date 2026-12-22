@@ -48,7 +48,7 @@ export default function App() {
   </a>
   return <>
     <header className="rail">
-      <a className="brand" href="#/">Sethu</a>
+      <a className="brand" href="#/"><img src="https://projects.eknath.dev/img/sethu/logo.svg" alt="Sethu" width="40" height="40" /></a>
       <nav aria-label="Main">
         {place('projects', 'projects', 'Projects')}
         {place('scripts', 'scripts', 'Scripts')}

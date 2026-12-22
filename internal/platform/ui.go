@@ -55,9 +55,10 @@ func guarded(files fs.FS) http.Handler {
 			http.NotFound(w, r)
 			return
 		}
-		// The page holds the key: it may load and call only this server.
+		// The page holds the key: it may load and call only this server, apart
+		// from the icon, which is an image on the project's own site.
 		h := w.Header()
-		h.Set("Content-Security-Policy", "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+		h.Set("Content-Security-Policy", "default-src 'self'; img-src 'self' https://projects.eknath.dev; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("Cache-Control", "no-cache")

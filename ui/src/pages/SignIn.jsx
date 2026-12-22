@@ -28,6 +28,7 @@ export default function SignIn({ onSignedIn }) {
 
   return <main className="signin">
     <form className="card" onSubmit={submit}>
+      <img src="https://projects.eknath.dev/img/sethu/logo.svg" alt="" width="56" height="56" />
       <h1>Sethu</h1>
       <label>Owner key
         <input type="password" autoComplete="current-password" value={value} onChange={e => setValue(e.target.value)} required autoFocus />
