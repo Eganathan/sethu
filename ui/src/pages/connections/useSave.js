@@ -1,20 +1,19 @@
 import { useState } from 'react'
 import { api } from '../../api.js'
 
-// Saves some of the settings; what is not sent stays as it is.
+// Saves some of the settings; what is not sent stays as it is. A refusal is
+// kept to show beside the form, which stays open.
 export default function useSave(failed, reload) {
-  const [message, setMessage] = useState('')
-  async function save(event, body, after) {
-    event.preventDefault()
-    setMessage('')
+  const [error, setError] = useState('')
+  async function save(body, done) {
+    setError('')
     try {
-      const { data } = await api('/settings', { method: 'PATCH', body })
-      after?.(data)
+      await api('/settings', { method: 'PATCH', body })
       await reload()
-      setMessage('Saved.')
+      done?.('Saved.')
     } catch (failure) {
-      setMessage(failed(failure))
+      setError(failed(failure))
     }
   }
-  return [message, save]
+  return [error, save]
 }

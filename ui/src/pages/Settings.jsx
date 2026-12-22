@@ -2,9 +2,11 @@ import { useState } from 'react'
 import { api, download, setKey } from '../api.js'
 import Button from '../components/Button.jsx'
 import Confirm from '../components/Confirm.jsx'
+import Saved from '../components/Saved.jsx'
 import Secret from '../components/Secret.jsx'
 import useLoad from '../components/useLoad.js'
 import { myZone, zones } from '../schedule.js'
+import useSave from './connections/useSave.js'
 
 export default function Settings({ failed, theme, setTheme, signOut }) {
   const [asking, setAsking] = useState(false)
@@ -63,99 +65,107 @@ export default function Settings({ failed, theme, setTheme, signOut }) {
 
 // Server is the choices that apply to every project.
 function Server({ failed }) {
-  const { data, error } = useLoad('/system', failed)
-  return <>
-    {error && <p className="alert" role="alert">{error}</p>}
-    {data && <ServerForm system={data} failed={failed} />}
-  </>
-}
-
-function ServerForm({ system, failed }) {
-  const { settings, store_quota_bytes: quota, rate_per_minute: rate } = system
-  const [days, setDays] = useState(settings.event_days)
-  const [store, setStore] = useState(settings.store_mb || '')
-  const [perMinute, setPerMinute] = useState(settings.rate_per_minute || '')
-  const [every, setEvery] = useState(settings.backup_every)
-  const [zone, setZone] = useState(settings.timezone)
-  const [apiDomain, setApiDomain] = useState(settings.api_domain)
-  const [passphrase, setPassphrase] = useState('')
-  const [passSet, setPassSet] = useState(system.passphrase_set)
-  const [trust, setTrust] = useState(settings.trust_proxy)
-  const [blocked, setBlocked] = useState(settings.blocked.join('\n'))
-  const [message, setMessage] = useState('')
+  const { data: system, error, reload } = useLoad('/system', failed)
   const [note, setNote] = useState('')
+  if (error) return <p className="alert" role="alert">{error}</p>
+  if (!system) return null
+  const { settings, store_quota_bytes: quota, rate_per_minute: rate } = system
+  const form = (Form, done) => <Form system={system} failed={failed} reload={reload} done={done} />
+  const often = { '': 'Off', weekly: 'Weekly', monthly: 'Monthly' }[settings.backup_every]
 
-  async function send(path, done) {
+  async function send() {
     setNote('Sending…')
     try {
-      const { data } = await api(path, { method: 'POST' })
-      setNote(done(data))
+      const { data } = await api('/backup/send', { method: 'POST' })
+      setNote(data.result === 'sent' ? 'Backup sent.' : 'Reminder sent (no passphrase saved, or the file is too big).')
     } catch (failure) {
       setNote(failed(failure))
     }
   }
 
-  async function save(event) {
-    event.preventDefault()
-    setMessage('')
-    try {
-      const { data } = await api('/settings', { method: 'PATCH', body: {
-        timezone: zone, api_domain: apiDomain.trim(), backup_every: every, trust_proxy: trust, blocked: blocked.split(/[\s,]+/).filter(Boolean),
-        ...(passphrase ? { backup_passphrase: passphrase } : {}),
-        event_days: Number(days), store_mb: Number(store), rate_per_minute: Number(perMinute),
-      } })
-      setBlocked(data.blocked.join('\n'))
-      if (passphrase) { setPassSet(true); setPassphrase('') }
-      setMessage('Settings saved.')
-    } catch (failure) {
-      setMessage(failed(failure))
-    }
-  }
+  return <>
+    <Saved title="Time zone" about="New cron jobs and the dates in messages use it. Existing jobs keep their own." rows={[['Time zone', settings.timezone || 'UTC']]}>
+      {done => form(Zone, done)}
+    </Saved>
+    <Saved title="API domain" rows={[['Domain', settings.api_domain]]}
+      about={`Optional. A second name, such as api.example.com, with short addresses like /blog/v1/posts and nothing else: no UI, no management, and your owner key is refused. Point it at this server first. You are on ${system.your_host}.`}>
+      {done => form(Domain, done)}
+    </Saved>
+    <Saved title="Scheduled backup" status={note} about="Sent to your Telegram, encrypted with a passphrase. Without one you only get a reminder, since a plain backup holds every secret."
+      rows={[['How often', often], ['Passphrase', system.passphrase_set && 'Saved, hidden'], ['Telegram', system.telegram_token_set && settings.telegram_chat ? 'Connected' : <a href="#/connections/telegram">Set it up</a>]]}
+      actions={<Button onClick={send}>Send now</Button>}>
+      {done => form(Backups, done)}
+    </Saved>
+    <Saved title="Blocked addresses" about={`Sethu sees your address as ${system.your_address}.`}
+      rows={[['Behind a proxy', settings.trust_proxy ? 'Yes' : 'No'], ['Refused', settings.blocked.join(', ')]]}>
+      {done => form(Blocked, done)}
+    </Saved>
+    <Saved title="Limits" about="Raise them on a bigger server."
+      rows={[['Keep finished events', settings.event_days ? `${settings.event_days} days` : 'For ever'], ['Storage per project', `${settings.store_mb || quota >> 20} MB`], ['Requests a minute', String(settings.rate_per_minute || rate)]]}>
+      {done => form(Limits, done)}
+    </Saved>
+  </>
+}
 
-  return <form onSubmit={save}>
-    <section className="card">
-      <h2>Time zone</h2>
-      <p className="muted">New cron jobs and the dates in messages use it. Existing jobs keep their own.</p>
-      <label>Time zone<select value={zone} onChange={e => setZone(e.target.value)}>{zones(zone).map(z => <option key={z} value={z}>{z || 'UTC'}</option>)}</select></label>
-      {zone !== myZone() && <Button onClick={() => setZone(myZone())}>Use this browser’s: {myZone()}</Button>}
-    </section>
-    <section className="card">
-      <h2>API domain (optional)</h2>
-      <p className="muted">A second name, such as api.example.com, with short addresses like /blog/v1/posts and nothing else: no UI, no management, and your owner key is refused. Point it at this server first. You are on <code>{system.your_host}</code>.</p>
-      <label>API domain<input value={apiDomain} onChange={e => setApiDomain(e.target.value)} placeholder="api.example.com" /></label>
-    </section>
-    <section className="card">
-      <h2>Scheduled backup</h2>
-      <p className="muted">Sent to your Telegram, encrypted with a passphrase. Without one you only get a reminder, since a plain backup holds every secret.</p>
-      {!(system.telegram_token_set && settings.telegram_chat) && <p className="warn">Telegram is not connected yet. <a href="#/connections/telegram">Set it up</a></p>}
-      <label>How often<select value={every} onChange={e => setEvery(e.target.value)}>
-        <option value="">Off</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option>
-      </select></label>
-      <label>Passphrase {passSet && <small className="ok">one is saved</small>}
-        <input type="password" autoComplete="new-password" minLength={12} value={passphrase} onChange={e => setPassphrase(e.target.value)} placeholder={passSet ? 'Leave empty to keep it' : 'At least 12 characters'} />
-        <small className="muted">Keep a copy somewhere else: without it the files cannot be opened.</small>
-      </label>
-      <Button onClick={() => send('/backup/send', d => d.result === 'sent' ? 'Backup sent.' : 'Reminder sent (no passphrase saved, or the file is too big).')}>Send now</Button>
-      <p role="status">{note}</p>
-    </section>
-    <section className="card">
-      <h2>Blocked addresses</h2>
-      <p className="muted">Sethu sees your address as <code>{system.your_address}</code>. Behind a provider’s proxy, turn on the box below and check that this shows your own.</p>
-      <label className="check"><input type="checkbox" checked={trust} onChange={e => setTrust(e.target.checked)} /> A proxy in front passes on the caller’s address</label>
-      <label>Addresses or ranges to refuse
-        <textarea rows={3} value={blocked} onChange={e => setBlocked(e.target.value)} placeholder={'203.0.113.7\n198.51.100.0/24'} />
-      </label>
-    </section>
-    <section className="card">
-      <h2>Limits</h2>
-      <p className="muted">Raise them on a bigger server.</p>
-      <label>Keep finished events for (days, 0 for ever)<input type="number" min={0} max={3650} value={days} onChange={e => setDays(e.target.value)} required /></label>
-      <label>Store and tables per project (MB)<input type="number" min={1} max={100000} value={store} onChange={e => setStore(e.target.value)} placeholder={String(quota >> 20)} /></label>
-      <label>Requests per minute for each key or webhook<input type="number" min={1} max={100000} value={perMinute} onChange={e => setPerMinute(e.target.value)} placeholder={String(rate)} /></label>
-    </section>
-    <div className="head">
-      <p role="status">{message}</p>
-      <Button type="submit" variant="primary">Save settings</Button>
-    </div>
+// Fields is one card's form: what it sends is all it changes.
+function Fields({ body, failed, reload, done, children }) {
+  const [error, save] = useSave(failed, reload)
+  return <form onSubmit={e => { e.preventDefault(); save(body(), done) }}>
+    {children}
+    <div className="actions"><Button type="submit" variant="primary">Save</Button></div>
+    <p role="status">{error}</p>
   </form>
+}
+
+function Zone({ system, ...save }) {
+  const [zone, setZone] = useState(system.settings.timezone)
+  return <Fields {...save} body={() => ({ timezone: zone })}>
+    <label>Time zone<select value={zone} onChange={e => setZone(e.target.value)}>{zones(zone).map(z => <option key={z} value={z}>{z || 'UTC'}</option>)}</select></label>
+    {zone !== myZone() && <Button onClick={() => setZone(myZone())}>Use this browser’s: {myZone()}</Button>}
+  </Fields>
+}
+
+function Domain({ system, ...save }) {
+  const [domain, setDomain] = useState(system.settings.api_domain)
+  return <Fields {...save} body={() => ({ api_domain: domain.trim() })}>
+    <label>API domain<input value={domain} onChange={e => setDomain(e.target.value)} placeholder="api.example.com" /></label>
+  </Fields>
+}
+
+function Backups({ system, ...save }) {
+  const [every, setEvery] = useState(system.settings.backup_every)
+  const [passphrase, setPassphrase] = useState('')
+  return <Fields {...save} body={() => ({ backup_every: every, ...(passphrase ? { backup_passphrase: passphrase } : {}) })}>
+    <label>How often<select value={every} onChange={e => setEvery(e.target.value)}>
+      <option value="">Off</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option>
+    </select></label>
+    <label>Passphrase
+      <input type="password" autoComplete="new-password" minLength={12} value={passphrase} onChange={e => setPassphrase(e.target.value)} placeholder={system.passphrase_set ? 'Leave empty to keep the saved one' : 'At least 12 characters'} />
+      <small className="muted">Keep a copy somewhere else: without it the files cannot be opened.</small>
+    </label>
+  </Fields>
+}
+
+function Blocked({ system, ...save }) {
+  const [trust, setTrust] = useState(system.settings.trust_proxy)
+  const [blocked, setBlocked] = useState(system.settings.blocked.join('\n'))
+  return <Fields {...save} body={() => ({ trust_proxy: trust, blocked: blocked.split(/[\s,]+/).filter(Boolean) })}>
+    <label className="check"><input type="checkbox" checked={trust} onChange={e => setTrust(e.target.checked)} /> A proxy in front passes on the caller’s address</label>
+    <p className="muted">Behind a provider’s proxy, turn this on and check that the address above is your own.</p>
+    <label>Addresses or ranges to refuse
+      <textarea rows={3} value={blocked} onChange={e => setBlocked(e.target.value)} placeholder={'203.0.113.7\n198.51.100.0/24'} />
+    </label>
+  </Fields>
+}
+
+function Limits({ system, ...save }) {
+  const { settings, store_quota_bytes: quota, rate_per_minute: rate } = system
+  const [days, setDays] = useState(settings.event_days)
+  const [store, setStore] = useState(settings.store_mb || '')
+  const [perMinute, setPerMinute] = useState(settings.rate_per_minute || '')
+  return <Fields {...save} body={() => ({ event_days: Number(days), store_mb: Number(store), rate_per_minute: Number(perMinute) })}>
+    <label>Keep finished events for (days, 0 for ever)<input type="number" min={0} max={3650} value={days} onChange={e => setDays(e.target.value)} required /></label>
+    <label>Store and tables per project (MB)<input type="number" min={1} max={100000} value={store} onChange={e => setStore(e.target.value)} placeholder={String(quota >> 20)} /></label>
+    <label>Requests per minute for each key or webhook<input type="number" min={1} max={100000} value={perMinute} onChange={e => setPerMinute(e.target.value)} placeholder={String(rate)} /></label>
+  </Fields>
 }

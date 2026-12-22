@@ -203,15 +203,20 @@ try {
   expect('a slip still finds Telegram', await js('location.hash'), '#/connections/telegram')
   await look('export', 'Backup'); await look('dark', 'Theme'); await look('qqqq', 'Nothing by that name'); await js(`document.querySelector('.search input').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))`); await gone('Nothing by that name'); step('search finds screens and settings, a slip and all')
   await js(`location.hash='#/health'`); await see('Memory in use'); await see('Traffic'); await shot('6-health'); step('health page')
-  await click('Settings'); await fill('Keep finished events', '14'); await click('Save settings'); await see('Settings saved'); await click('Connections'); await see('Not set up'); await shot('12-connections'); await js(`location.hash='#/connections/ai'`); await see('used today'); await shot('12-ai'); await js(`location.hash='#/connections/signin'`); await see('Firebase project ID'); await fill('Firebase project ID', 'my-sites')
+  // What is saved shows as words; its card's Edit brings the fields back.
+  const edit = async title => { const find = `document.querySelector('section[aria-label="${title}"] .head button')`
+    for (let i = 0; i < 40 && !await js(`!!${find}`); i++) await sleep(150)
+    await js(`${find}.click()`); await sleep(300) }
+  const saved = async () => { await see('Saved.'); await sleep(400) }
+  await click('Settings'); await edit('Limits'); await fill('Keep finished events', '14'); await click('Save'); await saved(); await see('14 days'); await click('Connections'); await see('Not set up'); await shot('12-connections'); await js(`location.hash='#/connections/ai'`); await see('Gemini API key'); await shot('12-ai'); await js(`location.hash='#/connections/signin'`); await see('Firebase project ID'); await fill('Firebase project ID', 'my-sites')
   await fill('Allowed websites', 'example.com\n*.example.com'); await click('Save'); await see('Saved.')
   const preflight = origin => fetch(base + '/api/v1/demo/posts', { method: 'OPTIONS', headers: { Origin: origin } }).then(r => r.headers.get('access-control-allow-origin'))
   expect('listed site', await preflight('https://tools.example.com'), 'https://tools.example.com'); expect('other site', await preflight('https://example.org'), null)
   step('settings: sign-in, websites and limits'); await js(`location.hash='#/settings'`); await see('API domain'); await shot('12-settings')
-  await fill('API domain', 'api.example.com'); await click('Save settings'); await see('Settings saved')
-  await js(`location.hash='#/projects/demo/api'`); await see('https://api.example.com/demo/store'); await js(`location.hash='#/settings'`); await see('API domain'); await fill('API domain', ''); await click('Save settings'); await see('Settings saved')
+  await edit('API domain'); await fill('API domain', 'api.example.com'); await click('Save'); await saved()
+  await js(`location.hash='#/projects/demo/api'`); await see('https://api.example.com/demo/store'); await js(`location.hash='#/settings'`); await edit('API domain'); await fill('API domain', ''); await click('Save'); await saved()
   step('settings: an API domain gives short addresses')
-  await click('Connections'); await js(`location.hash='#/connections/telegram'`); await see('Bot token'); await fill('Bot token', botToken); await fill('Default chat', '-100123'); await click('Save'); await see('one is saved'); await click('Find my chat number'); await see('Nothing yet'); await click('Send a test message'); await see('Sent. Look in Telegram')
+  await click('Connections'); await js(`location.hash='#/connections/telegram'`); await see('Bot token'); await fill('Bot token', botToken); await fill('Default chat', '-100123'); await click('Save'); await see('Saved, hidden'); await edit('Your bot'); await click('Find my chat number'); await see('Nothing yet'); await click('Cancel'); await shot('12-telegram'); await click('Send a test message'); await see('Sent. Look in Telegram')
   expect('test message', messages.at(-1), '#server\nSethu: Telegram is working.'); step('telegram: saved and tested')
   await fill('Your Telegram user ID', '42'); await click('Turn on'); await see('public https address'); step('telegram: commands need https')
   await js(`location.hash='#/projects/demo/cron'`); await click('New job'); await fill('Name', 'remind'); await fill('What to do', 'telegram'); await fill('Message', 'Drink water on {weekday} {oops}'); await click('Preview'); await see('Not filled: {oops}'); await fill('Message', 'Drink water '); await click('{project}'); await click('Preview'); await see('Drink water demo'); await fill('Message', 'Drink water'); await click('Save'); await see('remind')
@@ -219,7 +224,7 @@ try {
   expect('job message', messages.at(-1), '#demo\nDrink water'); step('telegram: a cron job sends its message')
   await click('Edit'); await fill('Telegram chat', '-100999:7'); await click('Save'); await sleep(500); await click('Edit'); await click('Send a test message'); await see('Sent to the saved chat'); await click('Cancel')
   step('telegram: a project has its own topic')
-  await click('Settings'); await fill('How often', 'weekly'); await fill('Passphrase', 'correct horse battery'); await click('Save settings'); await see('Settings saved'); await click('Send now'); await see('Backup sent')
+  await click('Settings'); await edit('Scheduled backup'); await fill('How often', 'weekly'); await fill('Passphrase', 'correct horse battery'); await click('Save'); await saved(); await click('Send now'); await see('Backup sent')
   writeFileSync(dir + 'sent.enc', sentFile)
   execSync(`SETHU_BACKUP_PASSPHRASE='correct horse battery' ./sethu backup decrypt --in sent.enc --out sent.tar.gz`, { cwd: dir })
   mkdirSync(dir + 'restored'); execSync('tar -xzf sent.tar.gz -C restored', { cwd: dir })
@@ -228,9 +233,9 @@ try {
   let restored = ''
   for (let i = 0; i < 40 && !restored.includes('demo'); i++) { await sleep(250); restored = await fetch('http://127.0.0.1:38403/api/v1/projects', { headers: { 'X-API-Key': ownerKey } }).then(r => r.text()).catch(() => '') }
   second.kill(); expect('restored server lists the project', restored.includes('demo'), true); step('backup: sent encrypted, decrypted, restored into a second server')
-  await fill('Addresses or ranges', '127.0.0.0/8'); await click('Save settings'); await see('Settings saved')
+  await edit('Blocked addresses'); await fill('Addresses or ranges', '127.0.0.0/8'); await click('Save'); await saved()
   expect('the server itself is never blocked', await fetch(base + '/healthz').then(r => r.status), 200); step('blocked list saved')
-  await fill('Addresses or ranges', ''); await click('Save settings'); await sleep(300)
+  await edit('Blocked addresses'); await fill('Addresses or ranges', ''); await click('Save'); await sleep(500)
   await click('Download backup'); await see('Saved sethu-backup'); await sleep(800)
   const file = readdirSync(dir + 'dl').find(f => f.endsWith('.tar.gz')); const listed = execSync(`tar -tzf "${dir}dl/${file}"`).toString().trim().split('\n').sort().join(' ')
   step('settings: retention, backup holds ' + listed)
@@ -257,13 +262,13 @@ try {
   await send('Emulation.clearDeviceMetricsOverride')
   const key = newKey
   await fill('Owner key', key); await click('Sign in'); await see('Artifacts'); await click('Artifacts'); await see('Not added'); await shot('19-artifacts')
-  await js(`location.hash='#/artifacts/announce'`); await see('The channel is'); await js(`document.querySelectorAll('input[name=kind]')[1].click()`); await see('Find my channel'); await click('Find my channel'); await see('Nothing yet'); await js(`document.querySelectorAll('input[name=kind]')[0].click()`); await sleep(200); await fill('Channel', '@sethu_news'); await click('Add'); await see('New post')
+  await js(`location.hash='#/artifacts/announce'`); await see('The channel is'); await js(`document.querySelectorAll('input[name=kind]')[1].click()`); await see('Find my channel'); await click('Find my channel'); await see('Nothing yet'); await js(`document.querySelectorAll('input[name=kind]')[0].click()`); await sleep(200); await fill('Channel', '@sethu_news'); await click('Save'); await see('New post'); await see('Posts go to')
   await js(`(()=>{const e=document.querySelector('textarea');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(e,'Sethu has a new version');e.dispatchEvent(new Event('input',{bubbles:true}))})()`)
-  await fill('Template name', 'Release'); await click('Save as template'); await see('Template saved.'); await click('Release')
+  await click('Save as template'); await fill('Name', 'Release'); await click('Save template'); await see('Release'); await click('Use'); await see('Template added above.')
   await click('Post'); await see('Post to @sethu_news?'); await click('Post'); await see('Posted.'); await see('owner'); await shot('20-announce')
   expect('announced', messages.at(-1), 'Sethu has a new version'); step('artifacts: a post reaches the channel')
   const codeSent = () => messages.at(-1).match(/code: (\d{6})/)[1]
-  await js(`location.hash='#/connections/telegram'`); await see('Bot token'); await fill('Default chat', '424242'); await click('Save'); await see('Saved.')
+  await js(`location.hash='#/connections/telegram'`); await see('Default chat'); await edit('Your bot'); await fill('Default chat', '424242'); await click('Save'); await saved()
   await js(`location.hash='#/artifacts/signin-code'`); await click('Send me a code'); await see('Code from Telegram'); await fill('Code from Telegram', codeSent()); await click('Turn on'); await see('Signing in needs your owner key'); await shot('21-signin-code')
   expect('owner key alone', await fetch(base + '/api/v1/system', { headers: { 'X-API-Key': key } }).then(r => r.status), 401)
   await js(`location.hash='#/settings'`); await click('Sign out'); await see('Owner key'); await sleep(31000)

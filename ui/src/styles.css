@@ -110,3 +110,12 @@ ol.list { list-style: none; }
 .steps { padding-left: 1.2em; margin: 0 0 var(--ek-space-3); }
 .steps li { margin-bottom: var(--ek-space-2); }
 .choice { border: 0; padding: 0; margin: 0 0 var(--ek-space-3); display: flex; gap: var(--ek-space-4); }
+.saved { margin: 0 0 var(--ek-space-3); }
+.saved > div { display: flex; flex-wrap: wrap; gap: var(--ek-space-1) var(--ek-space-4); padding: var(--ek-space-2) 0; border-bottom: 1px solid var(--ek-border); }
+.saved dt { flex: 0 0 180px; color: var(--ek-muted); }
+.saved dd { margin: 0; flex: 1; overflow-wrap: anywhere; }
+.templates { list-style: none; margin: 0; padding: 0; }
+.templates li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--ek-space-3); padding: var(--ek-space-3) 0; border-top: 1px solid var(--ek-border); }
+.templates li > div:first-child { flex: 1 1 260px; min-width: 0; }
+.templates p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.post { white-space: pre-wrap; }
