@@ -77,6 +77,10 @@ func TestAI(t *testing.T) {
 	if err := p.Defs.SetSettings(s); err != nil {
 		t.Fatal(err)
 	}
+	status, reply = 429, `{"error":{"message":"quota"}}`
+	if rec := ask(plain, `{"prompt":"hi"}`); rec.Code != 429 || !strings.Contains(rec.Body.String(), "PROVIDER_LIMIT") {
+		t.Fatalf("the provider's limit: %d %s", rec.Code, rec.Body)
+	}
 	status, reply = 200, `{"answers":{"urgent":{"type":"noul","noul":0.9,"confidence":0.9}},"usage":{"total_input_tokens":12}}`
 	decide := func(body string) *httptest.ResponseRecorder {
 		req := httptest.NewRequest("POST", "/api/v1/ai/decide", strings.NewReader(body))

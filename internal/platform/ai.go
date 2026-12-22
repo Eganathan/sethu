@@ -25,6 +25,8 @@ const (
 	aiOutputTokens = 8192 // the most one answer may cost, thinking included
 )
 
+var errProviderLimit = errors.New("Google's limit for this key is reached: wait, or turn on billing for its project")
+
 var geminiKeyPattern = regexp.MustCompile(`^[A-Za-z0-9_.-]{20,200}$`)
 
 type aiAnswer struct {
@@ -58,6 +60,9 @@ func (p *Platform) callGemini(ctx context.Context, key, path string, question, a
 	}
 	defer resp.Body.Close()
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+	if resp.StatusCode == http.StatusTooManyRequests {
+		return errProviderLimit
+	}
 	if resp.StatusCode != 200 {
 		var refusal struct {
 			Error struct {
@@ -139,8 +144,7 @@ func (p *Platform) ai(w http.ResponseWriter, r *http.Request) {
 	}
 	answer, err := p.askModel(r.Context(), key, model, in.System, in.Prompt)
 	if err != nil {
-		p.Log.Warn("model call", "err", err)
-		p.fail(w, r, 502, "MODEL_FAILED", err.Error(), true)
+		p.modelFailed(w, r, err)
 		return
 	}
 	writeJSON(w, 200, envelope{Data: answer})
@@ -196,9 +200,17 @@ func (p *Platform) decide(w http.ResponseWriter, r *http.Request) {
 	}
 	question := map[string]any{"model": decisionModel, "input": in.Input, "questions": in.Questions}
 	if err := p.callGemini(r.Context(), key, "/v1beta/decisions", question, &out); err != nil {
-		p.Log.Warn("model call", "err", err)
-		p.fail(w, r, 502, "MODEL_FAILED", err.Error(), true)
+		p.modelFailed(w, r, err)
 		return
 	}
 	writeJSON(w, 200, envelope{Data: map[string]any{"model": decisionModel, "answers": out.Answers, "input_tokens": out.Usage.Input}})
+}
+
+func (p *Platform) modelFailed(w http.ResponseWriter, r *http.Request, err error) {
+	p.Log.Warn("model call", "err", err)
+	if errors.Is(err, errProviderLimit) {
+		p.fail(w, r, 429, "PROVIDER_LIMIT", err.Error(), true)
+		return
+	}
+	p.fail(w, r, 502, "MODEL_FAILED", err.Error(), true)
 }

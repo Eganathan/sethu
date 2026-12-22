@@ -24,6 +24,9 @@ limit of 50 a day until you change it. Sethu asks Google not to keep the
 request. On the free tier Google may still use what you send to improve their
 products: send nothing private unless billing is on.
 
+**Free tier.** A key from a Google project without billing cannot be charged.
+When its limit is reached you get `PROVIDER_LIMIT`: wait, or turn on billing.
+
 ## Quick decisions
 
 For a yes or no, a choice or a score, ask the decision model. It writes no
