@@ -299,19 +299,30 @@ func (p *Platform) projectAPI(w http.ResponseWriter, r *http.Request) {
 					required = append(required, f.Name)
 				}
 			}
-			body := map[string]any{"content": map[string]any{"application/json": map[string]any{
-				"schema": map[string]any{"type": "object", "properties": props, "required": required}}}}
-			ok := map[string]any{"200": map[string]any{"description": "OK"}}
-			op := func(summary string) map[string]any { return map[string]any{"summary": summary, "responses": ok} }
-			write := func(summary string) map[string]any {
-				o := op(summary)
-				o["requestBody"] = body
-				return o
+			content := func(required []string) map[string]any {
+				schema := map[string]any{"type": "object", "properties": props}
+				if len(required) > 0 {
+					schema["required"] = required
+				}
+				return map[string]any{"content": map[string]any{"application/json": map[string]any{"schema": schema}}}
 			}
+			// What each call answers when it works, and how it can be refused.
+			op := func(summary, status, means string, refusals ...int) map[string]any {
+				answers := map[string]any{status: map[string]any{"description": means}}
+				for _, code := range append(refusals, 401, 403, 429) {
+					answers[strconv.Itoa(code)] = map[string]any{"description": http.StatusText(code)}
+				}
+				return map[string]any{"summary": summary, "responses": answers}
+			}
+			create := op("Create", "201", "Created", 400, 409, 413, 422)
+			create["requestBody"] = content(required)
+			change := op("Change", "200", "Changed", 400, 404, 409, 412, 413, 422)
+			change["requestBody"] = content(nil) // only the fields to change
 			base := fmt.Sprintf("/api/v%d/%s/%s", v.Version, t.Project, t.Name)
-			paths[base] = map[string]any{"get": op("List"), "post": write("Create")}
+			paths[base] = map[string]any{"get": op("List", "200", "OK", 400), "post": create}
 			paths[base+"/{id}"] = map[string]any{"parameters": []any{map[string]any{"name": "id", "in": "path", "required": true,
-				"schema": map[string]any{"type": "string"}}}, "get": op("Read"), "patch": write("Change"), "delete": op("Delete")}
+				"schema": map[string]any{"type": "string"}}}, "get": op("Read", "200", "OK", 404), "patch": change,
+				"delete": op("Delete", "204", "Deleted", 404, 412)}
 		}
 	}
 	writeJSON(w, 200, map[string]any{

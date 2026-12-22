@@ -237,6 +237,25 @@ func TestVersions(t *testing.T) {
 	if s := do(200, "GET", "/api/v1/projects/tools/openapi.json", "", me).Body.String(); !strings.Contains(s, "/api/v2/tools/posts") || strings.Contains(s, "/api/v1/tools/posts") {
 		t.Fatalf("description: %s", s)
 	}
+	var spec struct {
+		Paths map[string]map[string]json.RawMessage `json:"paths"`
+	}
+	if err := json.Unmarshal(do(200, "GET", "/api/v1/projects/tools/openapi.json", "", me).Body.Bytes(), &spec); err != nil {
+		t.Fatal(err)
+	}
+	all, one := spec.Paths["/api/v2/tools/posts"], spec.Paths["/api/v2/tools/posts/{id}"]
+	for what, c := range map[string]struct {
+		op          json.RawMessage
+		has, hasNot string
+	}{
+		"create": {all["post"], `"201"`, `"200"`},
+		"change": {one["patch"], `"422"`, `"required"`},
+		"delete": {one["delete"], `"204"`, `"200"`},
+	} {
+		if s := string(c.op); !strings.Contains(s, c.has) || strings.Contains(s, c.hasNot) {
+			t.Fatalf("%s: %s", what, s)
+		}
+	}
 	do(422, "DELETE", admin, "", me)
 	do(204, "DELETE", admin+"?confirm=posts", "", me)
 	do(404, "GET", "/api/v2/tools/posts", "", me)
