@@ -28,17 +28,15 @@ export default function KeyList({ base, about, choices, initial, failed }) {
         <span className="muted">{k.scopes.join(', ')}</span>
         <span className="muted">made {when(k.created_at)}</span>
         {k.addresses && <span className="muted">only from {k.addresses}</span>}
-        {k.revoked_at
-          ? <span className="warn">revoked {when(k.revoked_at)}</span>
-          : <span className="actions end"><IconButton icon="revoke" danger label="Revoke" of={k.name} onClick={() => setRevoking(k)} /></span>}
+        <span className="actions end"><IconButton icon="trash" danger label="Delete" of={k.name} onClick={() => setRevoking(k)} /></span>
       </li>)}
     </ul>
     {adding && <Form base={base} choices={choices} initial={initial} failed={failed} onClose={() => setAdding(false)} onSaved={async key => { await reload(); setAdding(false); setShown(key) }} />}
-    {revoking && <Confirm title={`Revoke ${revoking.name}?`} label="Revoke" failed={failed} onCancel={() => setRevoking(null)} onConfirm={async () => {
+    {revoking && <Confirm title={`Delete ${revoking.name}?`} failed={failed} onCancel={() => setRevoking(null)} onConfirm={async () => {
       await api(`${base}/${revoking.id}`, { method: 'DELETE' })
       await reload()
       setRevoking(null)
-    }}><p>Anything using it is refused at once. To rotate a key, make the new one first.</p></Confirm>}
+    }}><p>Anything using it is refused at once. To replace a key, make the new one first.</p></Confirm>}
     {shown && <Secret title="Your new key" value={shown} onClose={() => setShown('')}>
       <p className="muted">Send it in the <code>X-API-Key</code> header. Keep it out of browser and app code.</p>
     </Secret>}

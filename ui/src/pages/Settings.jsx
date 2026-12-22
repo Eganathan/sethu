@@ -9,7 +9,7 @@ import useLoad from '../components/useLoad.js'
 import { myZone, zones } from '../schedule.js'
 import useSave from './connections/useSave.js'
 
-export default function Settings({ failed, theme, setTheme, signOut }) {
+export default function Settings({ failed }) {
   const [asking, setAsking] = useState(false)
   const [fresh, setFresh] = useState('')
   const [message, setMessage] = useState('')
@@ -34,13 +34,6 @@ export default function Settings({ failed, theme, setTheme, signOut }) {
         <a href="#/setup">Setup checklist</a>
       </div>
     </div>
-    <section className="card">
-      <h2>This browser</h2>
-      <div className="actions">
-        <Button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>Use the {theme === 'dark' ? 'light' : 'dark'} theme</Button>
-        <Button onClick={signOut}>Sign out</Button>
-      </div>
-    </section>
     <section className="card">
       <h2>Your owner key</h2>
       <p className="muted">Replace it whenever you like. The old one stops working at once. Project keys are not affected.</p>
@@ -111,6 +104,7 @@ function Server({ failed }) {
       rows={[['Keep finished events', settings.event_days ? `${settings.event_days} days` : 'For ever'], ['Storage per project', `${settings.store_mb || quota >> 20} MB`], ['Requests a minute', String(settings.rate_per_minute || rate)]]}>
       {done => form(Limits, done)}
     </Saved>
+    <p className="muted">Sethu {system.version}</p>
   </>
 }
 

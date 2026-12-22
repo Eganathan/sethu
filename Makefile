@@ -1,6 +1,7 @@
 .PHONY: build test vet run ui e2e release
+BUILT = $(shell git describe --tags --always --dirty 2>/dev/null | sed 's/^v//')
 build: ui
-	go build -tags embedui -trimpath -ldflags="-s -w" -o sethu ./cmd/sethu
+	go build -tags embedui -trimpath -ldflags="-s -w -X github.com/Eganathan/sethu/internal/platform.Version=$(or $(BUILT),dev)" -o sethu ./cmd/sethu
 test:
 	go test ./...
 vet:

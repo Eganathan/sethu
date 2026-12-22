@@ -29,9 +29,9 @@ func (s *Store) ListKeys(project string) ([]APIKey, error) {
 	return out, rows.Err()
 }
 
-// RevokeProjectKey revokes a key only if it belongs to the project.
-func (s *Store) RevokeProjectKey(id, project string) error {
-	res, err := s.db.Exec(`UPDATE api_keys SET revoked_at=? WHERE id=? AND project=? AND revoked_at=''`, now(), id, project)
+// DeleteKey removes one key of a project, or of Sethu when project is "".
+func (s *Store) DeleteKey(id, project string) error {
+	res, err := s.db.Exec(`DELETE FROM api_keys WHERE id=? AND project=?`, id, project)
 	return affected(res, err)
 }
 

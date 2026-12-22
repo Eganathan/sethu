@@ -68,6 +68,8 @@ export default function App() {
       <Search />
       <div className="bar-icons">
         <IconButton icon="help" label="Help for this screen (opens the guide)" href={helpFor(route)} />
+        <IconButton icon={theme === 'dark' ? 'sun' : 'moon'} label={`Use the ${theme === 'dark' ? 'light' : 'dark'} theme`} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} />
+        <IconButton icon="logout" label="Sign out" onClick={signOut} />
       </div>
     </div>
     <main>
@@ -75,7 +77,7 @@ export default function App() {
         : at === 'connections' ? <Connections key={name || ''} which={name || ''} failed={failed} />
         : at === 'artifacts' ? <Artifacts key={name || ''} which={name || ''} failed={failed} />
         : at === 'setup' ? <Setup failed={failed} />
-        : at === 'settings' ? <Settings failed={failed} theme={theme} setTheme={setTheme} signOut={signOut} />
+        : at === 'settings' ? <Settings failed={failed} />
         : at === 'health' ? <Health failed={failed} />
           : section === 'projects' && name ? <Project key={name} name={name} tab={tab || 'activity'} sub={sub || ''} view={view || ''} failed={failed} />
             : <Projects failed={failed} />}

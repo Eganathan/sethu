@@ -53,7 +53,7 @@ To let a coding agent or assistant ask your server:
 1. Put Sethu on a public `https` address.
 2. Under **Settings**, **Sethu keys**, make a key with **Ask the AI model**,
    and **Post announcements** if the agent may post. One key can serve all your
-   agents; make more if you want to revoke one on its own.
+   agents; make more if you want to delete one on its own.
 3. Give the agent the key as an environment variable, never in a prompt or a
    file that gets committed.
 

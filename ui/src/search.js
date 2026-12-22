@@ -20,8 +20,6 @@ export const places = [
   ['#/settings', 'API domain', 'short address url hostname'],
   ['#/settings', 'Blocked addresses', 'ip ban firewall proxy security'],
   ['#/settings', 'Limits', 'retention quota rate requests storage events days'],
-  ['#/settings', 'Theme', 'dark light appearance colour'],
-  ['#/settings', 'Sign out', 'log out leave'],
   ['#/setup', 'Setup checklist', 'start install first steps https'],
 ].map(([to, title, words]) => ({ to, title, words: `${title} ${words}`.toLowerCase().split(/[\s-]+/) }))
 

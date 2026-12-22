@@ -35,6 +35,9 @@ func sethuKey(k store.APIKey) bool {
 func views(keys []store.APIKey) []keyView {
 	out := []keyView{}
 	for _, k := range keys {
+		if k.RevokedAt != "" {
+			continue // replaced or ended: nothing to show
+		}
 		out = append(out, keyView{k.ID, k.Name, strings.Split(k.Scopes, ","), k.CreatedAt, k.RevokedAt, k.Addresses})
 	}
 	return out
@@ -46,7 +49,7 @@ func (p *Platform) listKeys(w http.ResponseWriter, r *http.Request) {
 		p.failed(w, r, err)
 		return
 	}
-	writeJSON(w, 200, envelope{Data: views(keys), Page: &pageInfo{PageSize: len(keys)}})
+	writeJSON(w, 200, envelope{Data: views(keys), Page: &pageInfo{PageSize: len(views(keys))}})
 }
 
 func (p *Platform) listSethuKeys(w http.ResponseWriter, r *http.Request) {
@@ -56,7 +59,7 @@ func (p *Platform) listSethuKeys(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	keys := slices.DeleteFunc(rows, func(k store.APIKey) bool { return !sethuKey(k) })
-	writeJSON(w, 200, envelope{Data: views(keys), Page: &pageInfo{PageSize: len(keys)}})
+	writeJSON(w, 200, envelope{Data: views(keys), Page: &pageInfo{PageSize: len(views(keys))}})
 }
 
 func (p *Platform) revokeSethuKey(w http.ResponseWriter, r *http.Request) {
@@ -70,7 +73,7 @@ func (p *Platform) revokeSethuKey(w http.ResponseWriter, r *http.Request) {
 		p.fail(w, r, 404, "NOT_FOUND", "No such key.", false)
 		return
 	}
-	if err := p.Store.RevokeKey(id); err != nil {
+	if err := p.Store.DeleteKey(id, ""); err != nil {
 		p.failed(w, r, err)
 		return
 	}
@@ -135,7 +138,7 @@ func (p *Platform) mintKey(w http.ResponseWriter, r *http.Request, name string, 
 }
 
 func (p *Platform) revokeKey(w http.ResponseWriter, r *http.Request) {
-	if err := p.Store.RevokeProjectKey(r.PathValue("id"), r.PathValue("name")); err != nil {
+	if err := p.Store.DeleteKey(r.PathValue("id"), r.PathValue("name")); err != nil {
 		p.failed(w, r, err)
 		return
 	}

@@ -151,7 +151,7 @@ try {
   await click('New key'); await fill('Name', 'app'); await js(`[...document.querySelectorAll('dialog[open] label')].find(l=>l.innerText.startsWith('Read stored items')).querySelector('input').click()`); await click('Create'); await see('Shown only once'); const appKey = await secret(); await click('I have saved it')
   const store = () => fetch(base + '/api/v1/projects/demo/store', { headers: { 'X-API-Key': appKey } }).then(r => r.status)
   expect('project key', await store(), 200)
-  await click('Revoke', 'app'); await click('Revoke'); await see('revoked '); expect('revoked key', await store(), 401); step('keys: create, use, revoke')
+  await click('Delete', 'app'); await click('Delete'); await see('No keys yet'); expect('revoked key', await store(), 401); step('keys: create, use, revoke')
 
   await click('Activity'); await see('tg'); await fill('', '').catch(() => {})
   await click('Replay', 'tg'); await click('Delete', 'tg'); await see('Delete this entry?'); await click('Delete'); await sleep(600); step('activity: replay, delete')
@@ -201,7 +201,7 @@ try {
     await js(`(()=>{const e=document.querySelector('.search input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,${JSON.stringify(query)});e.dispatchEvent(new Event('input',{bubbles:true}))})()`); await see(hit) }
   await look('bot tokn', 'Telegram'); await shot('18-search'); await js(`document.querySelector('.found button').click()`); await see('Bot token')
   expect('a slip still finds Telegram', await js('location.hash'), '#/connections/telegram')
-  await look('export', 'Backup'); await look('dark', 'Theme'); await look('qqqq', 'Nothing by that name'); await js(`document.querySelector('.search input').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))`); await gone('Nothing by that name'); step('search finds screens and settings, a slip and all')
+  await look('export', 'Backup'); await look('agent', 'Sethu keys'); await look('qqqq', 'Nothing by that name'); await js(`document.querySelector('.search input').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))`); await gone('Nothing by that name'); step('search finds screens and settings, a slip and all')
   await js(`location.hash='#/health'`); await see('Memory in use'); await see('Traffic'); await shot('6-health'); step('health page')
   // What is saved shows as words; its card's Edit brings the fields back.
   const edit = async title => { const find = `document.querySelector('section[aria-label="${title}"] .head button')`
@@ -252,13 +252,13 @@ try {
   await js(`location.hash='#/health'`); await see('Memory in use'); await shot('8-phone')
   expect('sideways scroll on a phone', await js('document.documentElement.scrollWidth<=window.innerWidth'), true); step('fits a phone')
   await shot('16-topbar-phone')
-  await js(`location.hash = '#/settings'`); await click('Use the light theme'); await sleep(300)
+  await click('Use the light theme'); await sleep(300)
   expect('theme', await js('document.documentElement.dataset.theme'), 'light'); await shot('17-topbar-light')
   await js(`location.hash = '#/scripts'`); await sleep(300)
   expect('help on scripts', await js(`document.querySelector('.bar-icons a').href`), 'https://sethu.eknath.dev/guides/scripts.html')
   await js(`location.hash = '#/settings'`); await sleep(300)
   expect('help on settings', await js(`document.querySelector('.bar-icons a').href`), 'https://sethu.eknath.dev/guides/')
-  await click('Sign out'); await see('Owner key'); step('help at the top; theme and sign-out in Settings')
+  await click('Sign out'); await see('Owner key'); step('help, theme and sign-out at the top')
 
   // Artifacts: announcements, and a second step at sign-in.
   await send('Emulation.clearDeviceMetricsOverride')
@@ -274,8 +274,8 @@ try {
   await js(`location.hash='#/connections/telegram'`); await see('Default chat'); await edit('Your bot'); await fill('Default chat', '424242'); await click('Save'); await saved()
   await js(`location.hash='#/artifacts/signin-code'`); await click('Send me a code'); await see('Code from Telegram'); await fill('Code from Telegram', codeSent()); await click('Turn on'); await see('Signing in needs your owner key'); await shot('21-signin-code')
   expect('owner key alone', await fetch(base + '/api/v1/system', { headers: { 'X-API-Key': key } }).then(r => r.status), 401)
-  await js(`location.hash='#/settings'`); await click('Sign out'); await see('Owner key'); await sleep(31000)
-  await fill('Owner key', key); await click('Sign in'); await see('Code from Telegram'); await shot('22-code'); await fill('Code from Telegram', codeSent()); await click('Sign in'); await see('This browser')
+  await click('Sign out'); await see('Owner key'); await sleep(31000)
+  await fill('Owner key', key); await click('Sign in'); await see('Code from Telegram'); await shot('22-code'); await fill('Code from Telegram', codeSent()); await click('Sign in'); await sleep(500); await js(`location.hash='#/settings'`); await see('Your owner key'); await see('Sethu 0.2.0-dev')
   await js(`location.hash='#/artifacts/signin-code'`); await click('Turn off'); await see('Turn off the sign-in code?'); await click('Turn off'); await see('Send me a code'); step('artifacts: sign-in code on, used and off')
 } catch (failure) {
   console.log('FAIL ' + failure.message); process.exitCode = 1; await shot?.('fail')
