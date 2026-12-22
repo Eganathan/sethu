@@ -22,7 +22,7 @@ func TestAI(t *testing.T) {
 	var sent map[string]any
 	status, reply := 200, `{"model":"gemini-helium","status":"completed","steps":[{"type":"thought"},{"type":"model_output","content":[{"type":"text","text":"ready"}]}],"usage":{"total_input_tokens":3,"total_output_tokens":1,"total_thought_tokens":4}}`
 	stand := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/v1beta/interactions" || r.Header.Get("x-goog-api-key") != secret {
+		if (r.URL.Path != "/v1beta/interactions" && r.URL.Path != "/v1beta/decisions") || r.Header.Get("x-goog-api-key") != secret {
 			t.Errorf("unexpected call %s", r.URL.Path)
 		}
 		b, _ := io.ReadAll(r.Body)
@@ -71,5 +71,25 @@ func TestAI(t *testing.T) {
 	}
 	if rec := ask(plain, `{"prompt":"hi"}`); rec.Code != 429 {
 		t.Fatalf("over the daily limit: %d %s", rec.Code, rec.Body)
+	}
+
+	s.AIPerDay = 10
+	if err := p.Defs.SetSettings(s); err != nil {
+		t.Fatal(err)
+	}
+	status, reply = 200, `{"answers":{"urgent":{"type":"noul","noul":0.9,"confidence":0.9}},"usage":{"total_input_tokens":12}}`
+	decide := func(body string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest("POST", "/api/v1/ai/decide", strings.NewReader(body))
+		req.Header.Set("X-API-Key", plain)
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec
+	}
+	if rec := decide(`{"input":"the site is down"}`); rec.Code != 422 {
+		t.Fatalf("no questions: %d %s", rec.Code, rec.Body)
+	}
+	rec = decide(`{"input":"the site is down","questions":{"urgent":{"type":"noul","instructions":"Is this urgent?"}}}`)
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `"noul":0.9`) || sent["model"] != decisionModel {
+		t.Fatalf("decision: %d %s %v", rec.Code, rec.Body, sent)
 	}
 }

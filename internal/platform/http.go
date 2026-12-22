@@ -49,6 +49,7 @@ func (p *Platform) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/metrics", p.requireScope("ops.read", p.metrics))
 	mux.HandleFunc("GET /api/v1/me", p.me) // capabilities call
 	mux.HandleFunc("POST /api/v1/ai", p.requireScope("ai.use", p.ai))
+	mux.HandleFunc("POST /api/v1/ai/decide", p.requireScope("ai.use", p.decide))
 	mux.HandleFunc("GET /api/v1/projects/{name}/docs", p.projectDocs)
 	mux.HandleFunc("GET /api/v1/openapi.json", p.openAPI)
 

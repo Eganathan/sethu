@@ -19,8 +19,10 @@ const geminiKey = "gemini:key"
 
 const (
 	aiModel        = "gemini-helium" // used until the owner names another
-	aiPerDay       = 50              // calls a day until the owner sets another limit
-	aiOutputTokens = 8192            // the most one answer may cost, thinking included
+	decisionModel  = "gemini-decision-2"
+	maxQuestions   = 20
+	aiPerDay       = 50   // calls a day until the owner sets another limit
+	aiOutputTokens = 8192 // the most one answer may cost, thinking included
 )
 
 var geminiKeyPattern = regexp.MustCompile(`^[A-Za-z0-9_.-]{20,200}$`)
@@ -34,18 +36,13 @@ type aiAnswer struct {
 	OutputTokens int    `json:"output_tokens"` // thinking included: it is billed as output
 }
 
-// askModel puts one question to the model. Nothing is kept on the provider's
-// side, and no error from here carries the key.
-func (p *Platform) askModel(ctx context.Context, key, model, system, prompt string) (aiAnswer, error) {
-	question := map[string]any{"model": model, "input": prompt, "store": false,
-		"generation_config": map[string]any{"max_output_tokens": aiOutputTokens, "thinking_level": "low"}}
-	if system != "" {
-		question["system_instruction"] = system
-	}
+// callGemini posts to the provider and reads its answer. The key travels in a
+// header, and is cut out of anything that goes back to the caller.
+func (p *Platform) callGemini(ctx context.Context, key, path string, question, answer any) error {
 	body, _ := json.Marshal(question)
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, p.GeminiAPI+"/v1beta/interactions", bytes.NewReader(body))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, p.GeminiAPI+path, bytes.NewReader(body))
 	if err != nil {
-		return aiAnswer{}, errors.New("the model's address is not usable")
+		return errors.New("the model's address is not usable")
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("x-goog-api-key", key)
@@ -57,9 +54,33 @@ func (p *Platform) askModel(ctx context.Context, key, model, system, prompt stri
 		if errors.As(err, &u) {
 			err = u.Err
 		}
-		return aiAnswer{}, fmt.Errorf("the model could not be reached: %s", strings.ReplaceAll(err.Error(), key, "***"))
+		return fmt.Errorf("the model could not be reached: %s", strings.ReplaceAll(err.Error(), key, "***"))
 	}
 	defer resp.Body.Close()
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+	if resp.StatusCode != 200 {
+		var refusal struct {
+			Error struct {
+				Message string `json:"message"`
+			} `json:"error"`
+		}
+		_ = json.Unmarshal(raw, &refusal)
+		return fmt.Errorf("the model refused (%d): %s", resp.StatusCode, clip(strings.ReplaceAll(refusal.Error.Message, key, "***"), 300))
+	}
+	if err != nil || json.Unmarshal(raw, answer) != nil {
+		return errors.New("the model's answer could not be read")
+	}
+	return nil
+}
+
+// askModel puts one question to the model. Nothing is kept on the provider's
+// side, and no error from here carries the key.
+func (p *Platform) askModel(ctx context.Context, key, model, system, prompt string) (aiAnswer, error) {
+	question := map[string]any{"model": model, "input": prompt, "store": false,
+		"generation_config": map[string]any{"max_output_tokens": aiOutputTokens, "thinking_level": "low"}}
+	if system != "" {
+		question["system_instruction"] = system
+	}
 	var answer struct {
 		Model  string `json:"model"`
 		Status string `json:"status"`
@@ -75,16 +96,9 @@ func (p *Platform) askModel(ctx context.Context, key, model, system, prompt stri
 			Output  int `json:"total_output_tokens"`
 			Thought int `json:"total_thought_tokens"`
 		} `json:"usage"`
-		Error struct {
-			Message string `json:"message"`
-		} `json:"error"`
 	}
-	err = json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(&answer)
-	if resp.StatusCode != 200 {
-		return aiAnswer{}, fmt.Errorf("the model refused (%d): %s", resp.StatusCode, clip(strings.ReplaceAll(answer.Error.Message, key, "***"), 300))
-	}
-	if err != nil {
-		return aiAnswer{}, errors.New("the model's answer could not be read")
+	if err := p.callGemini(ctx, key, "/v1beta/interactions", question, &answer); err != nil {
+		return aiAnswer{}, err
 	}
 	var text strings.Builder
 	for _, step := range answer.Steps {
@@ -115,28 +129,13 @@ func (p *Platform) ai(w http.ResponseWriter, r *http.Request) {
 		p.fail(w, r, 422, "VALIDATION_FAILED", "Send a prompt.", false)
 		return
 	}
-	key := p.Defs.Secret(geminiKey)
-	if key == "" {
-		p.fail(w, r, 409, "NOT_SET_UP", "Add a Gemini API key in Settings.", false)
+	key, ok := p.takeModelCall(w, r)
+	if !ok {
 		return
 	}
-	s := p.Defs.Settings()
-	model, limit := s.AIModel, s.AIPerDay
+	model := p.Defs.Settings().AIModel
 	if model == "" {
 		model = aiModel
-	}
-	if limit == 0 {
-		limit = aiPerDay
-	}
-	// Counted before asking: a call that fails part way may still be billed.
-	ok, err := p.Store.TakeAICall(limit)
-	if err != nil {
-		p.failed(w, r, err)
-		return
-	}
-	if !ok {
-		p.fail(w, r, 429, "DAILY_LIMIT", fmt.Sprintf("Today's %d model calls are used. The limit is in Settings.", limit), false)
-		return
 	}
 	answer, err := p.askModel(r.Context(), key, model, in.System, in.Prompt)
 	if err != nil {
@@ -145,4 +144,61 @@ func (p *Platform) ai(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, 200, envelope{Data: answer})
+}
+
+// takeModelCall gives the owner's key and counts one call against today's
+// limit, or answers the request with why not.
+func (p *Platform) takeModelCall(w http.ResponseWriter, r *http.Request) (string, bool) {
+	key := p.Defs.Secret(geminiKey)
+	if key == "" {
+		p.fail(w, r, 409, "NOT_SET_UP", "Add a Gemini API key in Settings.", false)
+		return "", false
+	}
+	limit := p.Defs.Settings().AIPerDay
+	if limit == 0 {
+		limit = aiPerDay
+	}
+	// Counted before asking: a call that fails part way may still be billed.
+	ok, err := p.Store.TakeAICall(limit)
+	if err != nil {
+		p.failed(w, r, err)
+		return "", false
+	}
+	if !ok {
+		p.fail(w, r, 429, "DAILY_LIMIT", fmt.Sprintf("Today's %d model calls are used. The limit is in Settings.", limit), false)
+	}
+	return key, ok
+}
+
+// decide asks the decision model fixed questions about a text and returns how
+// likely each answer is. The questions are passed on as they are.
+func (p *Platform) decide(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Input     string                     `json:"input"`
+		Questions map[string]json.RawMessage `json:"questions"`
+	}
+	if !p.decode(w, r, &in, MaxPayloadBytes) {
+		return
+	}
+	if strings.TrimSpace(in.Input) == "" || len(in.Questions) == 0 || len(in.Questions) > maxQuestions {
+		p.fail(w, r, 422, "VALIDATION_FAILED", fmt.Sprintf("Send an input and 1 to %d questions.", maxQuestions), false)
+		return
+	}
+	key, ok := p.takeModelCall(w, r)
+	if !ok {
+		return
+	}
+	var out struct {
+		Answers json.RawMessage `json:"answers"`
+		Usage   struct {
+			Input int `json:"total_input_tokens"`
+		} `json:"usage"`
+	}
+	question := map[string]any{"model": decisionModel, "input": in.Input, "questions": in.Questions}
+	if err := p.callGemini(r.Context(), key, "/v1beta/decisions", question, &out); err != nil {
+		p.Log.Warn("model call", "err", err)
+		p.fail(w, r, 502, "MODEL_FAILED", err.Error(), true)
+		return
+	}
+	writeJSON(w, 200, envelope{Data: map[string]any{"model": decisionModel, "answers": out.Answers, "input_tokens": out.Usage.Input}})
 }
