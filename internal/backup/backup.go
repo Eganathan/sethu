@@ -34,6 +34,12 @@ func gcm(passphrase string, salt []byte) (cipher.AEAD, error) {
 }
 
 func Encrypt(w io.Writer, plain []byte, passphrase string) error {
+	return EncryptInPlace(w, append(make([]byte, 0, len(plain)+16), plain...), passphrase)
+}
+
+// EncryptInPlace is Encrypt for a big backup: it overwrites plain, so only one
+// copy is held.
+func EncryptInPlace(w io.Writer, plain []byte, passphrase string) error {
 	head := make([]byte, saltLen+12)
 	if _, err := rand.Read(head); err != nil {
 		return err
@@ -42,8 +48,12 @@ func Encrypt(w io.Writer, plain []byte, passphrase string) error {
 	if err != nil {
 		return err
 	}
-	out := append([]byte(magic), head...)
-	_, err = w.Write(aead.Seal(out, head[saltLen:], plain, []byte(magic)))
+	if _, err := w.Write(append([]byte(magic), head...)); err != nil {
+		return err
+	}
+	// Sealed into plain's own memory, so a big backup is held only once. With
+	// 16 spare bytes of capacity nothing is copied at all.
+	_, err = w.Write(aead.Seal(plain[:0], head[saltLen:], plain, []byte(magic)))
 	return err
 }
 

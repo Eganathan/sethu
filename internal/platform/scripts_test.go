@@ -88,13 +88,12 @@ func TestScripts(t *testing.T) {
 	as(204, "DELETE", "/api/v1/scripts/new", "")
 
 	// Scripts travel with a backup.
-	var out cappedBuffer
-	out.limit = 1 << 24
-	if err := p.writeBackup(&out); err != nil {
+	out, err := p.backupUnder(1 << 24)
+	if err != nil {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	if _, err := backup.Restore(out.data, "", dir, "sethu.db"); err != nil {
+	if _, err := backup.Restore(out, "", dir, "sethu.db"); err != nil {
 		t.Fatal(err)
 	}
 	if info, err := os.Stat(filepath.Join(dir, "scripts", "hello")); err != nil || info.Mode().Perm()&0o100 == 0 {

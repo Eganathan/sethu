@@ -37,6 +37,9 @@ func (p *Platform) telegramResult(ctx context.Context, method, contentType strin
 		return nil, errors.New("telegram: the token is not usable in an address")
 	}
 	req.Header.Set("Content-Type", contentType)
+	if s, ok := body.(sized); ok {
+		req.ContentLength = s.length
+	}
 	client := *p.Client
 	if method == "sendDocument" {
 		client.Timeout = 5 * time.Minute // a file takes longer than a message
@@ -135,6 +138,12 @@ func (p *Platform) sendTo(ctx context.Context, to, text string) error {
 	return p.telegramCall(ctx, "sendMessage", "application/json", bytes.NewReader(body))
 }
 
+// sized is a streamed body that knows its length.
+type sized struct {
+	io.Reader
+	length int64
+}
+
 func (p *Platform) sendFile(ctx context.Context, path, name, caption string) error {
 	chat, topic := destination(p.Defs.Settings().TelegramChat)
 	if chat == "" {
@@ -145,24 +154,24 @@ func (p *Platform) sendFile(ctx context.Context, path, name, caption string) err
 		return err
 	}
 	defer f.Close()
-	var body bytes.Buffer
-	form := multipart.NewWriter(&body)
+	info, err := f.Stat()
+	if err != nil {
+		return err
+	}
+	// The parts around the file are built here; the file itself is streamed.
+	var head bytes.Buffer
+	form := multipart.NewWriter(&head)
 	_ = form.WriteField("chat_id", chat)
 	if topic > 0 {
 		_ = form.WriteField("message_thread_id", strconv.Itoa(topic))
 	}
 	_ = form.WriteField("caption", labels("", "backup")+"\n"+caption)
-	part, err := form.CreateFormFile("document", name)
-	if err != nil {
+	if _, err := form.CreateFormFile("document", name); err != nil {
 		return err
 	}
-	if _, err := io.Copy(part, f); err != nil {
-		return err
-	}
-	if err := form.Close(); err != nil {
-		return err
-	}
-	return p.telegramCall(ctx, "sendDocument", form.FormDataContentType(), &body)
+	tail := "\r\n--" + form.Boundary() + "--\r\n"
+	body := sized{io.MultiReader(&head, f, strings.NewReader(tail)), int64(head.Len()) + info.Size() + int64(len(tail))}
+	return p.telegramCall(ctx, "sendDocument", form.FormDataContentType(), body)
 }
 
 func clip(s string, n int) string {

@@ -4,9 +4,11 @@ import (
 	"archive/tar"
 	"compress/gzip"
 	"context"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"time"
 
 	"github.com/Eganathan/sethu/internal/backup"
@@ -92,12 +94,13 @@ func (p *Platform) sendBackup(ctx context.Context) (string, error) {
 	if pass == "" {
 		return "reminder", p.sendMessage(ctx, "", "Sethu: time for a backup. Download one from Settings.", "backup")
 	}
-	var plain cappedBuffer
-	plain.limit = telegramLimit
-	if err := p.writeBackup(&plain); err != nil {
-		if plain.over {
-			return "reminder", p.sendMessage(ctx, "", "Sethu: the backup is too big for Telegram. Download it from Settings.", "backup")
-		}
+	// A big backup is returned to the system once it has gone.
+	defer debug.FreeOSMemory()
+	plain, err := p.backupUnder(telegramLimit)
+	if errors.Is(err, errTooBig) {
+		return "reminder", p.sendMessage(ctx, "", "Sethu: the backup is too big for Telegram. Download it from Settings.", "backup")
+	}
+	if err != nil {
 		return "", err
 	}
 	tmp, err := os.CreateTemp(filepath.Dir(p.Cfg.DBPath), ".backup-*")
@@ -105,7 +108,8 @@ func (p *Platform) sendBackup(ctx context.Context) (string, error) {
 		return "", err
 	}
 	defer os.Remove(tmp.Name())
-	err = backup.Encrypt(tmp, plain.data, pass)
+	err = backup.EncryptInPlace(tmp, plain, pass)
+	plain = nil // the upload reads the file
 	if cerr := tmp.Close(); err == nil {
 		err = cerr
 	}
@@ -116,19 +120,44 @@ func (p *Platform) sendBackup(ctx context.Context) (string, error) {
 	return "sent", p.sendFile(ctx, tmp.Name(), name, "Sethu backup, encrypted. Open it with: sethu backup decrypt")
 }
 
-type cappedBuffer struct {
-	data  []byte
-	limit int
-	over  bool
+var errTooBig = errors.New("the backup is too big")
+
+// capped stops a file from growing past a limit.
+type capped struct {
+	w    io.Writer
+	left int
+	over bool
 }
 
-func (c *cappedBuffer) Write(b []byte) (int, error) {
-	if len(c.data)+len(b) > c.limit {
+func (c *capped) Write(b []byte) (int, error) {
+	if len(b) > c.left {
 		c.over = true
 		return 0, io.ErrShortWrite
 	}
-	c.data = append(c.data, b...)
-	return len(b), nil
+	c.left -= len(b)
+	return c.w.Write(b)
+}
+
+// backupUnder writes the archive to disk first, then reads it into memory of
+// exactly its size, with room for what encrypting adds.
+func (p *Platform) backupUnder(limit int) ([]byte, error) {
+	f, err := os.CreateTemp(filepath.Dir(p.Cfg.DBPath), ".backup-*")
+	if err != nil {
+		return nil, err
+	}
+	defer os.Remove(f.Name())
+	defer f.Close()
+	out := &capped{w: f, left: limit}
+	if err := p.writeBackup(out); err != nil {
+		if out.over {
+			return nil, errTooBig
+		}
+		return nil, err
+	}
+	size := limit - out.left
+	plain := make([]byte, size, size+16)
+	_, err = f.ReadAt(plain, 0)
+	return plain, err
 }
 
 // scheduledBackup runs with the daily cleanup.
