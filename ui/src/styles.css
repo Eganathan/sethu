@@ -10,7 +10,7 @@ code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-si
 pre { background: var(--ek-code); color: var(--ek-code-text); padding: var(--ek-space-3); border-radius: var(--ek-radius-s); overflow: auto; white-space: pre-wrap; max-height: 320px; }
 
 .rail { position: fixed; inset: 0 auto 0 0; width: 92px; display: flex; flex-direction: column; align-items: center; gap: var(--ek-space-4); padding: var(--ek-space-3) 0; border-right: 1px solid var(--ek-border); }
-.brand { font-family: var(--ek-font-display); font-weight: 800; font-size: var(--ek-fs-h3); color: var(--ek-text); text-decoration: none; }
+.brand { display: flex; flex-direction: column; align-items: center; gap: var(--ek-space-1); font-family: var(--ek-font-display); font-weight: 800; font-size: var(--ek-fs-h3); color: var(--ek-text); text-decoration: none; }
 .rail nav { flex: 1; display: flex; flex-direction: column; align-items: center; gap: var(--ek-space-2); width: 100%; }
 .rail-end { display: flex; flex-direction: column; align-items: center; gap: var(--ek-space-2); width: 100%; margin-top: auto; }
 .rail nav a { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 84px; padding: var(--ek-space-2) 0; border-radius: var(--ek-radius-s); font-size: 12px; text-decoration: none; color: var(--ek-muted); }
