@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { api } from '../../api.js'
 import Button from '../../components/Button.jsx'
 import Confirm from '../../components/Confirm.jsx'
+import IconButton from '../../components/IconButton.jsx'
 import Saved from '../../components/Saved.jsx'
 import useLoad from '../../components/useLoad.js'
 import useSave from '../connections/useSave.js'
@@ -22,7 +23,7 @@ export default function Announcements({ system, failed, reload }) {
   return <>
     <Saved title="Channel" ready={on !== ''} status={error}
       rows={[['Posts go to', on], ['Kind', on.startsWith('-') ? 'Private' : 'Public']]}
-      actions={<Button variant="text" onClick={() => setRemoving(true)}>Remove</Button>}>
+      actions={<IconButton icon="trash" danger label="Remove" of="announcements" onClick={() => setRemoving(true)} />}>
       {done => <Channel system={system} failed={failed} reload={reload} done={done} />}
     </Saved>
     {on && <>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../../api.js'
+import IconButton from '../../components/IconButton.jsx'
 import Button from '../../components/Button.jsx'
 import Confirm from '../../components/Confirm.jsx'
 import FormDialog from '../../components/FormDialog.jsx'
@@ -35,7 +36,7 @@ export default function Records({ project, table, latest, failed, reload }) {
     <div className="head">
       {searchable ? <input aria-label="Search" placeholder="Search…" value={search} onChange={e => setSearch(e.target.value)} /> : <span />}
       <div className="actions">
-        <Button onClick={changed}>Refresh</Button>
+        <IconButton icon="replay" label="Refresh" onClick={changed} />
         <Button variant="primary" onClick={() => setEditing({})}>New row</Button>
       </div>
     </div>
@@ -43,12 +44,12 @@ export default function Records({ project, table, latest, failed, reload }) {
     {rows?.length === 0 && <p className="card muted">No rows.</p>}
     {!!rows?.length && <div className="card scroll">
       <table>
-        <thead><tr>{latest.fields.map(f => <th key={f.name}>{f.name}</th>)}<th>Actions</th></tr></thead>
+        <thead><tr>{latest.fields.map(f => <th key={f.name}>{f.name}</th>)}<th className="right">Actions</th></tr></thead>
         <tbody>{rows.map(row => <tr key={row.id}>
           {latest.fields.map(f => <td key={f.name}>{shown(row[f.name])}</td>)}
-          <td className="nowrap">
-            <Button variant="text" onClick={() => setEditing(row)}>Edit</Button>
-            <Button variant="text" onClick={() => setDeleting(row.id)}>Delete</Button>
+          <td className="nowrap right">
+            <IconButton icon="edit" label="Edit" onClick={() => setEditing(row)} />
+            <IconButton icon="trash" danger label="Delete" onClick={() => setDeleting(row.id)} />
           </td>
         </tr>)}</tbody>
       </table>

@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { api, setKey } from '../../api.js'
 import Button from '../../components/Button.jsx'
+import Confirm from '../../components/Confirm.jsx'
 
 export default function SignInCode({ system, failed, reload }) {
   const [sent, setSent] = useState(false)
   const [code, setCode] = useState('')
   const [note, setNote] = useState('')
+  const [asking, setAsking] = useState(false)
 
   async function act(work) {
     setNote('')
@@ -30,7 +32,12 @@ export default function SignInCode({ system, failed, reload }) {
   if (system.two_factor) return <section className="card">
     <p><strong className="ok">On.</strong> Signing in needs your owner key and a code from your bot, and lasts 12 hours.</p>
     <p className="muted">The owner key alone no longer works for scripts. If Telegram cannot be reached, run <code>sethu owner reset</code> on the server.</p>
-    <div className="actions"><Button onClick={() => act(async () => { await api('/owner/2fa', { method: 'DELETE' }); await reload() })}>Turn off</Button></div>
+    <div className="actions"><Button onClick={() => setAsking(true)}>Turn off</Button></div>
+    {asking && <Confirm title="Turn off the sign-in code?" label="Turn off" failed={failed} onCancel={() => setAsking(false)} onConfirm={async () => {
+      await api('/owner/2fa', { method: 'DELETE' })
+      setAsking(false)
+      await reload()
+    }}><p>Your owner key alone will open Sethu again.</p></Confirm>}
     <p role="status">{note}</p>
   </section>
 

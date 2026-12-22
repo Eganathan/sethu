@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import IconButton from '../components/IconButton.jsx'
 import { api } from '../api.js'
 import Button from '../components/Button.jsx'
 import Confirm from '../components/Confirm.jsx'
@@ -53,9 +54,9 @@ export default function Scripts({ failed }) {
         <strong>{s.name}</strong>
         <span className="muted">{s.used_by.length ? `used by ${s.used_by.join(', ')}` : 'not used'}</span>
         <span className="actions end">
-          <Button onClick={() => test(s.name)}>Test</Button>
-          {data.editing && <Button onClick={() => edit(s.name)}>Edit</Button>}
-          {data.editing && !s.used_by.length && <Button variant="text" onClick={() => setDeleting(s.name)}>Delete</Button>}
+          <IconButton icon="run" label="Test" of={s.name} onClick={() => test(s.name)} />
+          {data.editing && <IconButton icon="edit" label="Edit" of={s.name} onClick={() => edit(s.name)} />}
+          {data.editing && !s.used_by.length && <IconButton icon="trash" danger label="Delete" of={s.name} onClick={() => setDeleting(s.name)} />}
         </span>
         {results[s.name] && <div className="result" role="status">
           {results[s.name].error && <span className="warn">{results[s.name].error}</span>}

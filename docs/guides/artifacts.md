@@ -35,7 +35,7 @@ A post is up to 3500 characters. There are at most 20 a day (UTC), and the same
 text is refused for 24 hours, so a caller that retries does not post twice.
 Anyone holding such a key can post to your channel: give it only where needed.
 
-**Remove** deletes the channel, your templates and the last post from the
+**Remove** (the bin icon) deletes the channel, your templates and the last post from the
 server. Messages already in Telegram stay, and so do older backups.
 
 ## Sign-in code

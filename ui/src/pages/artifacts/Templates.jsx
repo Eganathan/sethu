@@ -3,6 +3,7 @@ import { api } from '../../api.js'
 import Button from '../../components/Button.jsx'
 import Confirm from '../../components/Confirm.jsx'
 import Dialog, { DialogActions } from '../../components/Dialog.jsx'
+import IconButton from '../../components/IconButton.jsx'
 
 const at = '/announce/templates'
 const remove = name => api(`${at}?name=${encodeURIComponent(name)}`, { method: 'DELETE' })
@@ -21,8 +22,8 @@ export default function Templates({ list, reload, failed, onUse, onEdit }) {
         <div><strong>{t.name}</strong><p className="muted">{t.text}</p></div>
         <div className="actions">
           <Button onClick={() => onUse(t.text)} aria-label={`Use ${t.name}`}>Use</Button>
-          <Button variant="text" onClick={() => onEdit({ ...t, was: t.name })} aria-label={`Edit ${t.name}`}>Edit</Button>
-          <Button variant="text" onClick={() => setDoomed(t.name)} aria-label={`Delete ${t.name}`}>Delete</Button>
+          <IconButton icon="edit" label="Edit" of={t.name} onClick={() => onEdit({ ...t, was: t.name })} />
+          <IconButton icon="trash" danger label="Delete" of={t.name} onClick={() => setDoomed(t.name)} />
         </div>
       </li>)}
     </ul>

@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import useCopy from '../../components/useCopy.js'
+import IconButton from '../../components/IconButton.jsx'
 import { api } from '../../api.js'
 import Button from '../../components/Button.jsx'
 import Confirm from '../../components/Confirm.jsx'
 import FormDialog from '../../components/FormDialog.jsx'
-import Secret, { CopyButton } from '../../components/Secret.jsx'
+import Secret from '../../components/Secret.jsx'
 import HandlerFields from './HandlerFields.jsx'
 import { presets } from './presets.js'
 
@@ -36,10 +38,10 @@ export default function Webhooks({ path, hooks, failed, reload }) {
         {!h.ready && <span className="warn">No secret: every delivery is refused.</span>}
         {h.verify === 'none' && <span className="warn">Unprotected.</span>}
         <span className="actions end">
-          {h.verify !== 'address' && <CopyButton text={window.location.origin + h.path} label="Copy address" />}
-          <Button onClick={() => setEditing(h)}>Edit</Button>
-          {h.verify !== 'none' && <Button onClick={() => setRenewing(h.name)}>New secret</Button>}
-          <Button variant="text" onClick={() => setDeleting(h.name)}>Delete</Button>
+          {h.verify !== 'address' && <CopyIcon text={window.location.origin + h.path} label="Copy address" of={h.name} />}
+          <IconButton icon="edit" label="Edit" of={h.name} onClick={() => setEditing(h)} />
+          {h.verify !== 'none' && <IconButton icon="key" label="New secret" of={h.name} onClick={() => setRenewing(h.name)} />}
+          <IconButton icon="trash" danger label="Delete" of={h.name} onClick={() => setDeleting(h.name)} />
         </span>
         <LastDelivery path={path} name={h.name} failed={failed} />
       </li>)}
@@ -60,6 +62,11 @@ export default function Webhooks({ path, hooks, failed, reload }) {
     }}><p>The sender must be given the new one, or its deliveries are refused.</p></Confirm>}
     {shown && <Revealed data={shown} onClose={() => setShown(null)} />}
   </>
+}
+
+function CopyIcon({ text, label, of }) {
+  const [copied, copy] = useCopy(text)
+  return <IconButton icon="link" label={copied ? 'Copied' : label} of={of} onClick={copy} />
 }
 
 function LastDelivery({ path, name, failed }) {

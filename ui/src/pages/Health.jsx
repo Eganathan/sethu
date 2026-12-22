@@ -19,7 +19,7 @@ export default function Health({ failed }) {
     ...(s.memory.server_total_bytes ? [['Server memory free', bytes(s.memory.server_available_bytes), `of ${bytes(s.memory.server_total_bytes)}`]] : []),
     ['CPU used', `${s.cpu_seconds.toFixed(1)} s`, `in ${duration(s.uptime_seconds)} up`],
     ['Disk free', bytes(s.disk.free_bytes), `of ${bytes(s.disk.total_bytes)}`],
-    ['Database', bytes(s.database.database_bytes), `${s.database.records} rows, ${s.database.items} items, ${s.database.live_keys} keys`],
+    ['Database', bytes(s.database.database_bytes), [[s.database.records, 'row'], [s.database.items, 'item'], [s.database.live_keys, 'key']].map(([n, word]) => `${n} ${word}${n === 1 ? '' : 's'}`).join(', ')],
     ['Events', s.events.done + s.events.pending + s.events.running + s.events.dead, `${s.events.pending + s.events.running} waiting, ${s.events.dead} failed`],
     ['Set up', s.projects, `projects, ${s.webhooks} webhooks, ${s.jobs} jobs`],
   ]

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { api } from '../api.js'
 import Button from './Button.jsx'
 import Confirm from './Confirm.jsx'
+import IconButton from './IconButton.jsx'
 import FormDialog from './FormDialog.jsx'
 import Secret from './Secret.jsx'
 import useLoad from './useLoad.js'
@@ -29,7 +30,7 @@ export default function KeyList({ base, about, choices, initial, failed }) {
         {k.addresses && <span className="muted">only from {k.addresses}</span>}
         {k.revoked_at
           ? <span className="warn">revoked {when(k.revoked_at)}</span>
-          : <span className="actions end"><Button variant="danger" onClick={() => setRevoking(k)}>Revoke</Button></span>}
+          : <span className="actions end"><IconButton icon="revoke" danger label="Revoke" of={k.name} onClick={() => setRevoking(k)} /></span>}
       </li>)}
     </ul>
     {adding && <Form base={base} choices={choices} initial={initial} failed={failed} onClose={() => setAdding(false)} onSaved={async key => { await reload(); setAdding(false); setShown(key) }} />}

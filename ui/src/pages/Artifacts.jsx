@@ -25,7 +25,7 @@ export default function Artifacts({ which, failed }) {
     <ul className="grid">
       {artifacts.map(([id, title, about, added]) => <li key={id}>
         <a className="card link" href={`#/artifacts/${id}`}>
-          <strong>{title}</strong><span className="muted">{about}</span><span className={added(system) ? 'ok' : 'muted'}>{added(system) ? 'Added' : 'Not added'}</span>
+          <strong>{title}</strong><span className="muted">{about}</span><span className={added(system) ? 'badge ok' : 'badge muted'}>{added(system) ? 'Added' : 'Not added'}</span>
         </a>
       </li>)}
     </ul>

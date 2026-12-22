@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { api } from '../../api.js'
 import Button from '../../components/Button.jsx'
+import Confirm from '../../components/Confirm.jsx'
 import Saved from '../../components/Saved.jsx'
 import useSave from './useSave.js'
 
@@ -84,6 +85,7 @@ function Commands({ system, failed }) {
   const [user, setUser] = useState(system.settings.telegram_user || '')
   const [senders, setSenders] = useState([])
   const [note, setNote] = useState('')
+  const [asking, setAsking] = useState(false)
   const here = window.location.origin
 
   async function act(work, done) {
@@ -101,7 +103,13 @@ function Commands({ system, failed }) {
     <p className="muted">Ask your bot for <code>/status</code> or <code>/failures</code>, or <code>/run</code>, <code>/pause</code> and <code>/resume</code> a job. Only your account is answered. Save the bot token above first.</p>
     {on ? <>
       <p className="ok">On, for user {user}.</p>
-      <Button onClick={() => act(async () => { await api('/telegram/commands', { method: 'DELETE' }); setOn(false) }, 'Turned off.')}>Turn off</Button>
+      <Button onClick={() => setAsking(true)}>Turn off</Button>
+      {asking && <Confirm title="Turn off Telegram commands?" label="Turn off" failed={failed} onCancel={() => setAsking(false)} onConfirm={async () => {
+        await api('/telegram/commands', { method: 'DELETE' })
+        setAsking(false)
+        setOn(false)
+        setNote('Turned off.')
+      }}><p>Your bot stops answering /status, /run and the rest.</p></Confirm>}
     </> : <>
       <label>Your Telegram user ID<input value={user} onChange={e => setUser(e.target.value.trim())} inputMode="numeric" /></label>
       <Button onClick={() => act(async () => setSenders((await api('/telegram/senders', { method: 'POST' })).data), 'Send your bot a message first if you are not listed.')}>Find my ID</Button>

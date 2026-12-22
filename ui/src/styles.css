@@ -49,10 +49,14 @@ button:disabled { opacity: .6; cursor: default; }
 .signin { max-width: 420px; padding-top: var(--ek-space-8); }
 .signin h1 { margin-bottom: var(--ek-space-4); }
 
-dialog.modal { background: var(--ek-panel); color: var(--ek-text); border: 1px solid var(--ek-border); border-radius: var(--ek-radius-l); padding: var(--ek-space-5); max-width: 460px; }
+dialog.modal { background: var(--ek-panel-solid); color: var(--ek-text); border: 1px solid var(--ek-border); border-radius: var(--ek-radius-l); padding: var(--ek-space-5); max-width: 460px; }
 dialog.modal::backdrop { background: rgb(0 0 0 / .55); }
 dialog.modal h2 { margin-bottom: var(--ek-space-4); }
-.dialog-close { float: right; }
+.dialog-close { float: right; position: sticky; top: 0; z-index: 2; }
+/* A long form keeps its title and its buttons in view. */
+dialog.modal h2, dialog.modal .dialog-actions { position: sticky; z-index: 1; background: var(--ek-panel-solid); }
+dialog.modal h2 { top: calc(-1 * var(--ek-space-5)); margin-top: calc(-1 * var(--ek-space-3)); padding-block: var(--ek-space-3); }
+dialog.modal .dialog-actions { bottom: calc(-1 * var(--ek-space-5)); margin-block: var(--ek-space-3) calc(-1 * var(--ek-space-3)); padding-block: var(--ek-space-3); }
 
 textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--ek-fs-small); resize: vertical; width: 100%; }
 fieldset { border: 1px solid var(--ek-border); border-radius: var(--ek-radius-s); margin: 0 0 var(--ek-space-3); }
@@ -88,8 +92,8 @@ ol.list { list-style: none; }
 .docs td { overflow-wrap: anywhere; }
 .docs pre { margin-bottom: var(--ek-space-2); }
 .bar-icons { display: flex; gap: var(--ek-space-1); margin-left: auto; }
-.top { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: var(--ek-space-3); margin-left: 92px; padding: var(--ek-space-2) var(--ek-space-4); background: var(--ek-bg); border-bottom: 1px solid var(--ek-border); }
-.search { position: relative; flex: 1; max-width: 560px; margin: 0 auto; }
+.top { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: var(--ek-space-3); margin-left: 92px; padding: var(--ek-space-2) var(--ek-space-4); padding-left: calc(max(0px, 50% - 526px) + var(--ek-space-4)); /* lines up with main */ background: var(--ek-bg); border-bottom: 1px solid var(--ek-border); }
+.search { position: relative; flex: 1; max-width: 560px; }
 .search input { width: 100%; border-radius: var(--ek-radius-pill); padding-inline: var(--ek-space-4); }
 .found { position: absolute; top: calc(100% + 4px); left: 0; right: 0; list-style: none; margin: 0; padding: var(--ek-space-1); max-height: 70vh; overflow: auto; background: var(--ek-panel-solid); border: 1px solid var(--ek-border); border-radius: var(--ek-radius-card); box-shadow: 0 12px 32px rgb(0 0 0 / .25); }
 .found button { display: block; width: 100%; min-height: 40px; border-color: transparent; border-radius: var(--ek-radius-s); text-align: left; }
@@ -119,3 +123,6 @@ ol.list { list-style: none; }
 .templates li > div:first-child { flex: 1 1 260px; min-width: 0; }
 .templates p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .post { white-space: pre-wrap; }
+.icon-button.danger { color: var(--ek-danger); }
+.badge { align-self: flex-start; margin-top: var(--ek-space-2); padding: 0 var(--ek-space-3); border: 1px solid currentColor; border-radius: var(--ek-radius-pill); font-size: var(--ek-fs-small); }
+th.right, td.right { text-align: right; }

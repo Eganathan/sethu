@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import IconButton from '../components/IconButton.jsx'
 import { api } from '../api.js'
 import Button from '../components/Button.jsx'
 import Confirm from '../components/Confirm.jsx'
@@ -29,10 +30,7 @@ export default function Project({ name, tab, sub, view, failed }) {
         <h1>{detail.project.name}</h1>
         {detail.project.description && <p className="muted">{detail.project.description}</p>}
       </div>
-      <div className="actions">
-        <Button variant="text" onClick={() => setDialog('edit')}>Edit</Button>
-        <Button variant="text" onClick={() => setDialog('delete')}>Delete project</Button>
-      </div>
+      <IconButton icon="edit" label="Edit" of="project" onClick={() => setDialog('edit')} />
     </div>
     <nav className="tabs" aria-label="Project sections">
       {tabs.map(([id, label]) => <a key={id} href={`#/projects/${name}/${id}`} aria-current={tab === id ? 'page' : undefined}>{label}</a>)}
@@ -44,12 +42,12 @@ export default function Project({ name, tab, sub, view, failed }) {
     {tab === 'keys' && <Keys {...shared} signing={detail.signing} />}
     {tab === 'tables' && <Tables {...shared} table={sub} view={view} />}
     {tab === 'api' && <ApiDocs {...shared} />}
-    {dialog === 'edit' && <Edit {...shared} current={detail.project} onClose={() => setDialog('')} />}
+    {dialog === 'edit' && <Edit {...shared} current={detail.project} onClose={() => setDialog('')} onDelete={() => setDialog('delete')} />}
     {dialog === 'delete' && <Delete {...shared} onClose={() => setDialog('')} />}
   </>
 }
 
-function Edit({ path, current, failed, reload, onClose }) {
+function Edit({ path, current, failed, reload, onClose, onDelete }) {
   const [value, setValue] = useState(current.description || '')
   const [chat, setChat] = useState(current.telegram_chat || '')
   const [note, setNote] = useState('')
@@ -73,6 +71,7 @@ function Edit({ path, current, failed, reload, onClose }) {
       }
     }}>Send a test message</Button>}
     <p role="status">{note}</p>
+    <Button variant="danger" onClick={onDelete}>Delete project</Button>
   </FormDialog>
 }
 

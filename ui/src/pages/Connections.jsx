@@ -35,7 +35,7 @@ export default function Connections({ which, failed }) {
         <a className="card link" href={`#/connections/${id}`}>
           <strong>{title}</strong>
           <span className="muted">{about}</span>
-          <span className={on(data) ? 'ok' : 'muted'}>{on(data) ? 'Connected' : 'Not set up'}</span>
+          <span className={on(data) ? 'badge ok' : 'badge muted'}>{on(data) ? 'Connected' : 'Not set up'}</span>
         </a>
       </li>)}
     </ul>

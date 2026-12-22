@@ -69,7 +69,7 @@ try {
     for (let i = 0; i < 20; i++) {
       const ok = await js(`(()=>{const L=${JSON.stringify(label)},N=${JSON.stringify(near || '')};
         const roots=N?[...document.querySelectorAll('li.card')].filter(c=>c.innerText.includes(N)):[...document.querySelectorAll('dialog[open]'),document];
-        for(const root of roots){const e=[...root.querySelectorAll('button,a,summary')].find(x=>x.innerText.trim()===L&&!x.disabled);if(e){e.click();return true}}return false})()`)
+        for(const root of roots){const e=[...root.querySelectorAll('button,a,summary')].find(x=>(x.innerText.trim()===L||x.title===L||x.getAttribute('aria-label')===L)&&!x.disabled);if(e){e.click();return true}}return false})()`)
       if (ok) { await sleep(300); return }
       await sleep(150)
     }
@@ -154,7 +154,7 @@ try {
   await click('Revoke', 'app'); await click('Revoke'); await see('revoked '); expect('revoked key', await store(), 401); step('keys: create, use, revoke')
 
   await click('Activity'); await see('tg'); await fill('', '').catch(() => {})
-  await click('Replay', 'tg'); await click('Delete', 'tg'); await sleep(600); step('activity: replay, delete')
+  await click('Replay', 'tg'); await click('Delete', 'tg'); await see('Delete this entry?'); await click('Delete'); await sleep(600); step('activity: replay, delete')
   await shot('5-activity')
 
   // fields of the designer's nth row
@@ -168,7 +168,7 @@ try {
     if (!ok) throw new Error('no row field ' + label)
     await sleep(80)
   }
-  const inRow = label => js(`[...document.querySelectorAll('tbody button')].find(b=>b.innerText.trim()===${JSON.stringify(label)}).click()`).then(() => sleep(300))
+  const inRow = label => js(`[...document.querySelectorAll('tbody button')].find(b=>b.title===${JSON.stringify(label)}).click()`).then(() => sleep(300))
   const pick = label => js(`[...document.querySelectorAll('fieldset label')].find(l=>l.innerText.startsWith(${JSON.stringify(label)})).querySelector('input').click()`).then(() => sleep(400))
   const table = (path, init) => fetch(base + path, init).then(r => r.status)
 
@@ -191,7 +191,7 @@ try {
   await row(2, 'Default', 'me'); await click('Save draft'); await see('Draft saved'); await click('Publish…'); await see('Adds author'); await click('Publish'); await see('Version 2 is live')
   await click('Retire'); await click('Retire'); await see('retired'); step('table: blocked publish, version 2, retire 1')
   await js(`location.hash='#/projects/demo/api'`); await see('Table: posts'); await see('/api/v2/demo/posts'); await see('Copy all as Markdown'); await shot('14-api-docs'); step('the API page lists the project')
-  await js(`location.hash='#/projects/demo/tables/posts'`); await see('Delete table')
+  await js(`location.hash='#/projects/demo/tables/posts'`); await see('Version ')
   await click('Delete table'); await fill('Type', 'posts'); await click('Delete'); await see('No tables yet'); step('table: delete')
 
   await click('Cron jobs'); await click('New job'); await fill('How often', 'custom'); await click('Examples'); await click('0 9 * * 1-5'); await see('Next runs')
@@ -244,7 +244,7 @@ try {
   await shot('7-settings')
 
   await click('Projects'); await click('demo\nsecond words').catch(async () => js(`location.hash='#/projects/demo'`)); await see('second words')
-  await click('Delete project'); await fill('Type', 'demo'); await click('Delete'); await see('New project'); await gone('second words'); step('project: delete with everything in it')
+  await click('Edit'); await click('Delete project'); await fill('Type', 'demo'); await click('Delete'); await see('New project'); await gone('second words'); step('project: delete with everything in it')
 
   await click('Settings'); await click('Replace key'); await click('Replace'); await see('Shown only once'); const newKey = await secret(); await click('I have saved it')
   expect('old owner key', await fetch(base + '/api/v1/system', { headers: { 'X-API-Key': ownerKey } }).then(r => r.status), 401); step('owner key replaced')
@@ -276,7 +276,7 @@ try {
   expect('owner key alone', await fetch(base + '/api/v1/system', { headers: { 'X-API-Key': key } }).then(r => r.status), 401)
   await js(`location.hash='#/settings'`); await click('Sign out'); await see('Owner key'); await sleep(31000)
   await fill('Owner key', key); await click('Sign in'); await see('Code from Telegram'); await shot('22-code'); await fill('Code from Telegram', codeSent()); await click('Sign in'); await see('This browser')
-  await js(`location.hash='#/artifacts/signin-code'`); await click('Turn off'); await see('Send me a code'); step('artifacts: sign-in code on, used and off')
+  await js(`location.hash='#/artifacts/signin-code'`); await click('Turn off'); await see('Turn off the sign-in code?'); await click('Turn off'); await see('Send me a code'); step('artifacts: sign-in code on, used and off')
 } catch (failure) {
   console.log('FAIL ' + failure.message); process.exitCode = 1; await shot?.('fail')
 } finally {

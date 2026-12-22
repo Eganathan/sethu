@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../../api.js'
+import IconButton from '../../components/IconButton.jsx'
 import Button from '../../components/Button.jsx'
 import Confirm from '../../components/Confirm.jsx'
 import FormDialog from '../../components/FormDialog.jsx'
@@ -67,8 +68,8 @@ function Items({ base, collection, failed, onEdit, onChanged, onGone }) {
     <div className="head">
       <input aria-label="Keys starting with" placeholder="Keys starting with…" value={prefix} onChange={e => setPrefix(e.target.value)} />
       <div className="actions">
-        <Button onClick={() => { load(); onChanged() }}>Refresh</Button>
-        <Button variant="text" onClick={() => setDeleting('')}>Delete collection</Button>
+        <IconButton icon="replay" label="Refresh" onClick={() => { load(); onChanged() }} />
+        <IconButton icon="trash" danger label="Delete collection" onClick={() => setDeleting('')} />
       </div>
     </div>
     {error && <p className="alert" role="alert">{error}</p>}
@@ -77,8 +78,8 @@ function Items({ base, collection, failed, onEdit, onChanged, onGone }) {
         <strong>{it.key}</strong>
         <span className="muted">{it.expires_at ? `expires ${when(it.expires_at)}` : 'kept'}</span>
         <span className="actions end">
-          <Button onClick={() => onEdit(it)}>Edit</Button>
-          <Button variant="text" onClick={() => setDeleting(it.key)}>Delete</Button>
+          <IconButton icon="edit" label="Edit" of={it.key} onClick={() => onEdit(it)} />
+          <IconButton icon="trash" danger label="Delete" of={it.key} onClick={() => setDeleting(it.key)} />
         </span>
         <details><summary>Value</summary><pre>{JSON.stringify(it.value, null, 2)}</pre></details>
       </li>)}

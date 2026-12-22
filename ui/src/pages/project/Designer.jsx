@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { api } from '../../api.js'
 import Button from '../../components/Button.jsx'
+import IconButton from '../../components/IconButton.jsx'
 import Confirm from '../../components/Confirm.jsx'
 import { when } from '../../util.js'
 import { access } from './access.js'
@@ -85,7 +86,7 @@ export default function Designer({ address, table, latest, review, failed, reloa
             {flags.filter(([flag]) => flag !== 'searchable' || ['text', 'email', 'choice'].includes(f.type)).filter(([flag]) => f.type !== 'json' || flag === 'required').map(([flag, label]) =>
               <label className="check" key={flag}><input type="checkbox" checked={!!f[flag]} onChange={e => change(i, { [flag]: e.target.checked })} />{label}</label>)}
           </span>
-          <Button variant="text" className="end" onClick={() => { setFields(all => all.filter((_, n) => n !== i)); setDirty(true) }}>Remove</Button>
+          <IconButton icon="trash" danger className="end" label="Remove field" onClick={() => { setFields(all => all.filter((_, n) => n !== i)); setDirty(true) }} />
         </li>)}
       </ul>
       <div className="head">

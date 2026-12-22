@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { api } from '../../api.js'
 import Button from '../../components/Button.jsx'
+import IconButton from '../../components/IconButton.jsx'
 import Confirm from '../../components/Confirm.jsx'
 import useLoad from '../../components/useLoad.js'
 import Designer from './Designer.jsx'
@@ -25,7 +26,7 @@ export default function Table({ path, project, name, view, failed }) {
         <h2><a href={`#/projects/${project}/tables`}>Tables</a> / {table.name}</h2>
         <p className="muted">{latest ? `Version ${latest.version} is published · ${records} ${records === 1 ? 'row' : 'rows'}` : 'Not published yet'}</p>
       </div>
-      <Button variant="text" onClick={() => { setTyped(''); setDeleting(true) }}>Delete table</Button>
+      <IconButton icon="trash" danger label="Delete table" onClick={() => { setTyped(''); setDeleting(true) }} />
     </div>
     <ul className="chips">
       {[['fields', 'Fields and access'], ['data', 'Data'], ['api', 'REST API']].map(([id, label]) => <li key={id}>

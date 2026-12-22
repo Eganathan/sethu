@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../../api.js'
+import IconButton from '../../components/IconButton.jsx'
 import Button from '../../components/Button.jsx'
 import Confirm from '../../components/Confirm.jsx'
 import FormDialog from '../../components/FormDialog.jsx'
@@ -65,11 +66,11 @@ export default function Jobs({ path, project, jobs, failed, reload }) {
         {j.paused ? <span className="warn">Paused</span> : <span className="muted">Next: {when(j.next_run_at)}</span>}
         <span className="muted">Last: {when(j.last_fired_at)}</span>
         <span className="actions end">
-          <Button onClick={() => run(j.id)}>Run now</Button>
-          <Button onClick={() => pause(j)}>{j.paused ? 'Resume' : 'Pause'}</Button>
-          <Button onClick={() => setEditing(j)}>Edit</Button>
-          <Button variant="text" onClick={() => setEditing({ ...j, id: '' })}>Duplicate</Button>
-          <Button variant="text" onClick={() => setDeleting(j.id)}>Delete</Button>
+          <IconButton icon="run" label="Run now" of={j.id} onClick={() => run(j.id)} />
+          <IconButton icon={j.paused ? 'play' : 'pause'} label={j.paused ? 'Resume' : 'Pause'} of={j.id} onClick={() => pause(j)} />
+          <IconButton icon="edit" label="Edit" of={j.id} onClick={() => setEditing(j)} />
+          <IconButton icon="duplicate" label="Duplicate" of={j.id} onClick={() => setEditing({ ...j, id: '' })} />
+          <IconButton icon="trash" danger label="Delete" of={j.id} onClick={() => setDeleting(j.id)} />
         </span>
         {results[j.id] && <Result event={results[j.id]} />}
       </li>)}
