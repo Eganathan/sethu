@@ -267,6 +267,7 @@ try {
   await click('Save as template'); await fill('Name', 'Release'); await click('Save template'); await see('Release'); await click('Use'); await see('Template added above.')
   await click('Post'); await see('Post to @sethu_news?'); await click('Post'); await see('Posted.'); await see('owner'); await shot('20-announce')
   expect('announced', messages.at(-1), 'Sethu has a new version'); step('artifacts: a post reaches the channel')
+  await click('Remove'); await see('Remove announcements?'); await click('Remove'); await see('The channel is'); await gone('Sethu has a new version'); step('artifacts: removing deletes what it stored')
   const codeSent = () => messages.at(-1).match(/code: (\d{6})/)[1]
   await js(`location.hash='#/connections/telegram'`); await see('Default chat'); await edit('Your bot'); await fill('Default chat', '424242'); await click('Save'); await saved()
   await js(`location.hash='#/artifacts/signin-code'`); await click('Send me a code'); await see('Code from Telegram'); await fill('Code from Telegram', codeSent()); await click('Turn on'); await see('Signing in needs your owner key'); await shot('21-signin-code')

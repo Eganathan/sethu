@@ -1,6 +1,10 @@
 package auth
 
-import "github.com/Eganathan/sethu/internal/store"
+import (
+	"time"
+
+	"github.com/Eganathan/sethu/internal/store"
+)
 
 // The owner's key belongs to no project, so it sees them all.
 const (
@@ -28,5 +32,13 @@ func EndTwoFactor(st *store.Store, keepHash string) error {
 	if err := st.RevokeOthers(TwoFactorName, "", ""); err != nil {
 		return err
 	}
-	return st.RevokeOthers(SessionName, "", keepHash)
+	if err := st.RevokeOthers(SessionName, "", keepHash); err != nil {
+		return err
+	}
+	// Nothing ended is worth keeping.
+	now := time.Unix(0, 0)
+	if err := st.SweepSessions(TwoFactorName, now); err != nil {
+		return err
+	}
+	return st.SweepSessions(SessionName, now)
 }

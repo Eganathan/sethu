@@ -11,6 +11,7 @@ export default function Announcements({ system, failed, reload }) {
   const on = system.settings.announce_channel
   const [text, setText] = useState('')
   const [asking, setAsking] = useState(false)
+  const [removing, setRemoving] = useState(false)
   const [editing, setEditing] = useState(null) // the template in the dialog
   const [note, setNote] = useState('')
   const posts = useLoad('/announce', failed)
@@ -21,7 +22,7 @@ export default function Announcements({ system, failed, reload }) {
   return <>
     <Saved title="Channel" ready={on !== ''} status={error}
       rows={[['Posts go to', on], ['Kind', on.startsWith('-') ? 'Private' : 'Public']]}
-      actions={<Button variant="text" onClick={() => save({ announce_channel: '' })}>Remove</Button>}>
+      actions={<Button variant="text" onClick={() => setRemoving(true)}>Remove</Button>}>
       {done => <Channel system={system} failed={failed} reload={reload} done={done} />}
     </Saved>
     {on && <>
@@ -43,6 +44,11 @@ export default function Announcements({ system, failed, reload }) {
       <p className="post">{post.text}</p>
       <small className="muted">{new Date(post.at).toLocaleString()} · {post.by}</small>
     </section>)}
+    {removing && <Confirm title="Remove announcements?" label="Remove" failed={failed} onCancel={() => setRemoving(false)} onConfirm={async () => {
+      await api('/announce', { method: 'DELETE' })
+      setRemoving(false)
+      await Promise.all([posts.reload(), templates.reload(), reload()])
+    }}><p>The channel, your templates and the last post are deleted from the server. Messages already in Telegram stay.</p></Confirm>}
     {editing && <TemplateDialog start={editing} list={list} reload={templates.reload} failed={failed} onClose={() => setEditing(null)} />}
     {asking && <Confirm title={`Post to ${on}?`} label="Post" variant="primary" failed={failed} onCancel={() => setAsking(false)} onConfirm={async () => {
       await api('/announce', { method: 'POST', body: { text } })

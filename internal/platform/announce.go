@@ -125,3 +125,18 @@ func (p *Platform) deletePostTemplate(w http.ResponseWriter, r *http.Request) {
 	}
 	w.WriteHeader(204)
 }
+
+// removeAnnouncements forgets the channel, the templates and the last post.
+func (p *Platform) removeAnnouncements(w http.ResponseWriter, r *http.Request) {
+	s := p.Defs.Settings()
+	s.AnnounceChannel = ""
+	err := p.Defs.SetSettings(s)
+	if err == nil {
+		err = p.Store.ForgetAnnouncements()
+	}
+	if err != nil {
+		p.failed(w, r, err)
+		return
+	}
+	w.WriteHeader(204)
+}

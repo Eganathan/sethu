@@ -115,3 +115,24 @@ func (s *Store) DeletePostTemplate(name string) error {
 	}
 	return nil
 }
+
+// ForgetAnnouncements deletes everything announcements have stored.
+func (s *Store) ForgetAnnouncements() error {
+	if _, err := s.db.Exec(`DELETE FROM posts`); err != nil {
+		return err
+	}
+	_, err := s.db.Exec(`DELETE FROM post_templates`)
+	return err
+}
+
+// AddSignInRow records a session, or that the sign-in code is on.
+func (s *Store) AddSignInRow(name, scopes, hash string) error {
+	return s.CreateKey(APIKey{Name: name, Scopes: scopes, KeyHash: hash})
+}
+
+// SweepSessions deletes sessions that have ended, or were made before since.
+func (s *Store) SweepSessions(name string, since time.Time) error {
+	_, err := s.db.Exec(`DELETE FROM api_keys WHERE project='' AND name=? AND (revoked_at<>'' OR created_at<?)`,
+		name, since.UTC().Format(time.RFC3339))
+	return err
+}

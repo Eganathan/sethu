@@ -105,7 +105,11 @@ func (p *Platform) wrongCode(w http.ResponseWriter, r *http.Request) {
 
 func (p *Platform) newSession(w http.ResponseWriter, r *http.Request) {
 	plain, hash := auth.NewAPIKey()
-	if err := p.Store.CreateKey(store.APIKey{Name: auth.SessionName, Scopes: auth.OwnerScopes, KeyHash: hash}); err != nil {
+	if err := p.Store.SweepSessions(auth.SessionName, time.Now().Add(-sessionLasts)); err != nil {
+		p.failed(w, r, err)
+		return
+	}
+	if err := p.Store.AddSignInRow(auth.SessionName, auth.OwnerScopes, hash); err != nil {
 		p.failed(w, r, err)
 		return
 	}
