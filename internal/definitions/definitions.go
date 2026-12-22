@@ -41,7 +41,8 @@ type file struct {
 	RatePerMinute   int      `json:"rate_per_minute,omitempty"`
 	TelegramChat    string   `json:"telegram_chat,omitempty"`
 	TelegramUser    string   `json:"telegram_user,omitempty"` // whose commands are answered
-	BackupEvery     string   `json:"backup_every,omitempty"`  // "", "weekly" or "monthly"
+	AnnounceChannel string   `json:"announce_channel,omitempty"`
+	BackupEvery     string   `json:"backup_every,omitempty"` // "", "weekly" or "monthly"
 	AlertsOff       bool     `json:"alerts_off,omitempty"`
 	// TrustProxy takes the caller's address from the proxy's X-Forwarded-For.
 	TrustProxy bool     `json:"trust_proxy,omitempty"`
@@ -302,6 +303,7 @@ type Settings struct {
 	RatePerMinute   int      `json:"rate_per_minute"` // 0: the built-in limit
 	TelegramChat    string   `json:"telegram_chat"`
 	TelegramUser    string   `json:"telegram_user"`
+	AnnounceChannel string   `json:"announce_channel"`
 	BackupEvery     string   `json:"backup_every"`
 	AlertsOff       bool     `json:"alerts_off"`
 	TrustProxy      bool     `json:"trust_proxy"`
@@ -317,12 +319,13 @@ func (s *Store) Settings() Settings {
 	defer s.mu.Unlock()
 	return Settings{EventDays: s.data.EventDays, FirebaseProject: s.data.FirebaseProject,
 		AllowedSites: append([]string{}, s.data.AllowedSites...), StoreMB: s.data.StoreMB, RatePerMinute: s.data.RatePerMinute,
-		TelegramChat: s.data.TelegramChat, TelegramUser: s.data.TelegramUser, BackupEvery: s.data.BackupEvery, AlertsOff: s.data.AlertsOff, TrustProxy: s.data.TrustProxy,
+		TelegramChat: s.data.TelegramChat, TelegramUser: s.data.TelegramUser, AnnounceChannel: s.data.AnnounceChannel, BackupEvery: s.data.BackupEvery, AlertsOff: s.data.AlertsOff, TrustProxy: s.data.TrustProxy,
 		Blocked: append([]string{}, s.data.Blocked...), Timezone: s.data.Timezone, APIDomain: s.data.APIDomain,
 		AIModel: s.data.AIModel, AIPerDay: s.data.AIPerDay}
 }
 
 var (
+	channelPattern  = regexp.MustCompile(`^(@[A-Za-z][A-Za-z0-9_]{4,31}|-100[0-9]{5,20})$`)
 	modelPattern    = regexp.MustCompile(`^[a-z0-9.-]{3,60}$`)
 	firebasePattern = regexp.MustCompile(`^[a-z0-9-]{4,40}$`)
 	domainPattern   = regexp.MustCompile(`^([a-z0-9-]{1,63}\.)+[a-z]{2,63}$`)
@@ -331,6 +334,8 @@ var (
 
 func (s *Store) SetSettings(in Settings) error {
 	switch {
+	case in.AnnounceChannel != "" && !channelPattern.MatchString(in.AnnounceChannel):
+		return fmt.Errorf("%w: a channel is @name, or its number starting -100", ErrInvalid)
 	case in.AIModel != "" && !modelPattern.MatchString(in.AIModel):
 		return fmt.Errorf("%w: a model name is small letters, digits, . and -", ErrInvalid)
 	case in.AIPerDay < 0 || in.AIPerDay > 10_000:
@@ -390,6 +395,7 @@ func (s *Store) SetSettings(in Settings) error {
 	next.TelegramChat, next.BackupEvery, next.AlertsOff = in.TelegramChat, in.BackupEvery, in.AlertsOff
 	next.TrustProxy, next.Blocked, next.Timezone = in.TrustProxy, blocked, in.Timezone
 	next.TelegramUser, next.APIDomain = in.TelegramUser, in.APIDomain
+	next.AnnounceChannel = in.AnnounceChannel
 	next.AIModel, next.AIPerDay = in.AIModel, in.AIPerDay
 	return s.save(next)
 }

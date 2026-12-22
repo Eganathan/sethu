@@ -6,14 +6,27 @@ import "github.com/Eganathan/sethu/internal/store"
 const (
 	OwnerName   = "owner"
 	OwnerScope  = "owner"
-	ownerScopes = "events.read,events.write,jobs.read,jobs.run,ops.read,owner"
+	OwnerScopes = "events.read,events.write,jobs.read,jobs.run,ops.read,owner"
+	// With the second step on, a signed-in owner holds a session, and the row
+	// named TwoFactorName records that it is on.
+	SessionName   = "owner-session"
+	TwoFactorName = "owner-2fa"
 )
 
 // RotateOwner makes a new owner key and stops every older one.
 func RotateOwner(st *store.Store) (string, error) {
 	plain, hash := NewAPIKey()
-	if err := st.CreateKey(store.APIKey{Name: OwnerName, Scopes: ownerScopes, KeyHash: hash}); err != nil {
+	if err := st.CreateKey(store.APIKey{Name: OwnerName, Scopes: OwnerScopes, KeyHash: hash}); err != nil {
 		return "", err
 	}
 	return plain, st.RevokeOthers(OwnerName, "", hash)
+}
+
+// EndTwoFactor turns the second step off and ends every session except the
+// one with keepHash ("" for none).
+func EndTwoFactor(st *store.Store, keepHash string) error {
+	if err := st.RevokeOthers(TwoFactorName, "", ""); err != nil {
+		return err
+	}
+	return st.RevokeOthers(SessionName, "", keepHash)
 }

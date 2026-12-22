@@ -7,6 +7,7 @@ your projects:
 - **A JSON store** with optional expiry.
 - **Webhooks and cron jobs:** recorded, retried, replayable.
 - **Telegram messages**, including alerts when something fails.
+- **Artifacts** you add when wanted: announcements to a channel, and a sign-in code.
 - **A web UI** to set all of it up.
 
 **[sethu.eknath.dev](https://sethu.eknath.dev/)**: what it does and the
@@ -76,6 +77,7 @@ make e2e     # every screen in a headless Chrome
 [Store](docs/guides/store.md) ·
 [Webhooks and cron](docs/guides/webhooks-and-cron.md) ·
 [Telegram](docs/guides/telegram.md) ·
+[Artifacts](docs/guides/artifacts.md) ·
 [Sign-in](docs/guides/sign-in.md) ·
 [Backups and security](docs/guides/backup-and-security.md) ·
 [API](docs/API.md)

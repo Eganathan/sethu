@@ -13,6 +13,7 @@ const scopes = [
   ['events.read', 'Read events'], ['events.write', 'Replay and delete events'],
   ['jobs.read', 'List cron jobs'], ['jobs.run', 'Run a job'], ['ops.read', 'Read event counts'],
   ['ai.use', 'Ask the AI model (costs you money)'],
+  ['announce.send', 'Post announcements to your channel'],
 ]
 
 // Signing lets the project's apps check that an event came from this server.

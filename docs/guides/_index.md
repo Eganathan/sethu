@@ -18,7 +18,8 @@ working projects, then explains each part.
 | Webhooks, Cron jobs, Activity | [Webhooks and cron jobs](webhooks-and-cron.md) |
 | Keys | [First steps](first-steps.md#keys), [API reference](../API.md) |
 | Scripts | [Run your own scripts](scripts.md) |
-| Settings: Telegram | [Telegram messages and failure alerts](telegram.md) |
+| Connections: Telegram | [Telegram messages and failure alerts](telegram.md) |
+| Artifacts | [Announcements and a sign-in code](artifacts.md) |
 | Settings: sign-in and websites | [Sign-in and websites](sign-in.md) |
 | Settings: API domain | [A separate API domain](api-domain.md) |
 | Settings: backups and blocked addresses | [Backups and security](backup-and-security.md) |

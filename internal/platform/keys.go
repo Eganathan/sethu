@@ -12,7 +12,7 @@ import (
 )
 
 // KeyScopes is what a project key may be given.
-var KeyScopes = []string{"data.read", "data.write", "store.read", "store.write", "events.read", "events.write", "jobs.read", "jobs.run", "ops.read", "ai.use"}
+var KeyScopes = []string{"data.read", "data.write", "store.read", "store.write", "events.read", "events.write", "jobs.read", "jobs.run", "ops.read", "ai.use", "announce.send"}
 
 type keyView struct {
 	ID        string   `json:"id"`

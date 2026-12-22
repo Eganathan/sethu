@@ -53,7 +53,11 @@ func (p *Platform) resolve(r *http.Request) (auth.Principal, error) {
 		resolver.Verifier = p.verifier
 		p.verifierMu.Unlock()
 	}
-	return resolver.Resolve(r)
+	pr, err := resolver.Resolve(r)
+	if err != nil {
+		return pr, err
+	}
+	return p.secondStep(r, pr)
 }
 
 // reach is what a caller may do with a table.

@@ -239,7 +239,7 @@ try {
   await click('Projects'); await click('demo\nsecond words').catch(async () => js(`location.hash='#/projects/demo'`)); await see('second words')
   await click('Delete project'); await fill('Type', 'demo'); await click('Delete'); await see('New project'); await gone('second words'); step('project: delete with everything in it')
 
-  await click('Settings'); await click('Replace key'); await click('Replace'); await see('Shown only once'); await click('I have saved it')
+  await click('Settings'); await click('Replace key'); await click('Replace'); await see('Shown only once'); const newKey = await secret(); await click('I have saved it')
   expect('old owner key', await fetch(base + '/api/v1/system', { headers: { 'X-API-Key': ownerKey } }).then(r => r.status), 401); step('owner key replaced')
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 760, deviceScaleFactor: 1, mobile: true })
   await js(`location.hash='#/health'`); await see('Memory in use'); await shot('8-phone')
@@ -252,6 +252,22 @@ try {
   await js(`location.hash = '#/settings'`); await sleep(300)
   expect('help on settings', await js(`document.querySelector('.bar-icons a').href`), 'https://sethu.eknath.dev/guides/')
   await click('Sign out'); await see('Owner key'); step('help at the top; theme and sign-out in Settings')
+
+  // Artifacts: announcements, and a second step at sign-in.
+  await send('Emulation.clearDeviceMetricsOverride')
+  const key = newKey
+  await fill('Owner key', key); await click('Sign in'); await see('Artifacts'); await click('Artifacts'); await see('Not added'); await shot('19-artifacts')
+  await js(`location.hash='#/artifacts/announce'`); await see('Make a Telegram channel'); await fill('Channel', '@sethu_news'); await click('Add'); await see('New post')
+  await js(`(()=>{const e=document.querySelector('textarea');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(e,'Sethu has a new version');e.dispatchEvent(new Event('input',{bubbles:true}))})()`)
+  await click('Post'); await see('Post to @sethu_news?'); await click('Post'); await see('Posted.'); await see('owner'); await shot('20-announce')
+  expect('announced', messages.at(-1), 'Sethu has a new version'); step('artifacts: a post reaches the channel')
+  const codeSent = () => messages.at(-1).match(/code: (\d{6})/)[1]
+  await js(`location.hash='#/connections/telegram'`); await see('Bot token'); await fill('Default chat', '424242'); await click('Save'); await see('Saved.')
+  await js(`location.hash='#/artifacts/signin-code'`); await click('Send me a code'); await see('Code from Telegram'); await fill('Code from Telegram', codeSent()); await click('Turn on'); await see('Signing in needs your owner key'); await shot('21-signin-code')
+  expect('owner key alone', await fetch(base + '/api/v1/system', { headers: { 'X-API-Key': key } }).then(r => r.status), 401)
+  await js(`location.hash='#/settings'`); await click('Sign out'); await see('Owner key'); await sleep(31000)
+  await fill('Owner key', key); await click('Sign in'); await see('Code from Telegram'); await shot('22-code'); await fill('Code from Telegram', codeSent()); await click('Sign in'); await see('This browser')
+  await js(`location.hash='#/artifacts/signin-code'`); await click('Turn off'); await see('Send me a code'); step('artifacts: sign-in code on, used and off')
 } catch (failure) {
   console.log('FAIL ' + failure.message); process.exitCode = 1; await shot?.('fail')
 } finally {

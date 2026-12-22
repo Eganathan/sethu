@@ -9,6 +9,7 @@ const tabs = {
 
 export function helpFor([section, name, tab]) {
   if (section === 'connections') return site + ({ telegram: '/guides/telegram.html', ai: '/guides/ai.html', signin: '/guides/sign-in.html' }[name] || '/guides/')
+  if (section === 'artifacts') return `${site}/guides/artifacts.html`
   if (section === 'scripts') return `${site}/guides/scripts.html`
   if (section === 'setup') return `${site}/guides/first-steps.html`
   if (section === 'projects' && name) return site + tabs[tab || 'activity']

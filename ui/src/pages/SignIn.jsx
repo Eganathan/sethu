@@ -4,6 +4,8 @@ import Button from '../components/Button.jsx'
 
 export default function SignIn({ onSignedIn }) {
   const [value, setValue] = useState('')
+  const [code, setCode] = useState('')
+  const [asked, setAsked] = useState(false) // a code is on its way
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -12,10 +14,13 @@ export default function SignIn({ onSignedIn }) {
     setBusy(true)
     setError('')
     try {
-      const key = value.trim()
-      const { data } = await api('/me', { key })
-      if (!data.scopes?.includes('owner')) throw new Error('That is a project key. Sign in with your owner key.')
-      setKey(key)
+      const { data } = await api('/signin', { method: 'POST', key: value.trim(), body: asked ? { code: code.trim() } : {} })
+      if (data.code_sent) {
+        setAsked(true)
+        setBusy(false)
+        return
+      }
+      setKey(data.key)
       // A server with no projects yet starts at the setup list.
       const projects = await api('/projects')
       if (!projects.data.length && !window.location.hash.replace(/^#\/?/, '')) window.location.hash = '#/setup'
@@ -33,6 +38,9 @@ export default function SignIn({ onSignedIn }) {
       <label>Owner key
         <input type="password" autoComplete="current-password" value={value} onChange={e => setValue(e.target.value)} required autoFocus />
       </label>
+      {asked && <label>Code from Telegram
+        <input inputMode="numeric" autoComplete="one-time-code" value={code} onChange={e => setCode(e.target.value)} required autoFocus />
+      </label>}
       {error && <p className="alert" role="alert">{error}</p>}
       <Button type="submit" variant="primary" disabled={busy}>{busy ? 'Checking…' : 'Sign in'}</Button>
       <p className="muted">The first key is in <code>owner.key</code>, beside the database. Lost it? Run <code>sethu owner reset</code> on the server.</p>

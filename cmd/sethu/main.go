@@ -174,6 +174,9 @@ func ownerCmd(args []string) error {
 	}
 	defer st.Close()
 	plain, err := auth.RotateOwner(st)
+	if err == nil {
+		err = auth.EndTwoFactor(st, "") // the way back in when Telegram cannot be reached
+	}
 	if err != nil {
 		return err
 	}

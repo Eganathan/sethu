@@ -110,6 +110,10 @@ func (p *Platform) deleteProject(w http.ResponseWriter, r *http.Request) {
 
 func (p *Platform) rotateOwner(w http.ResponseWriter, r *http.Request) {
 	plain, err := auth.RotateOwner(p.Store)
+	if err == nil {
+		// Every other session ends with the old key.
+		err = p.Store.RevokeOthers(auth.SessionName, "", auth.HashKey(r.Header.Get("X-API-Key")))
+	}
 	if err != nil {
 		p.failed(w, r, err)
 		return

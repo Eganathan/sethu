@@ -38,6 +38,7 @@ func (p *Platform) Handler() http.Handler {
 	mux.HandleFunc("GET /healthz", p.health) // no credential, no data
 	mux.HandleFunc("POST /hooks/{endpoint}", p.ingest)
 	mux.HandleFunc("POST "+commandsPath, p.command)
+	mux.HandleFunc("POST "+signInPath, p.signIn)
 	mux.HandleFunc("POST /hooks/{endpoint}/{token}", p.ingest)
 
 	mux.HandleFunc("GET /api/v1/events", p.requireScope("events.read", p.listEvents))
@@ -48,6 +49,7 @@ func (p *Platform) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/jobs/{id}/run", p.requireScope("jobs.run", p.runJob))
 	mux.HandleFunc("GET /api/v1/metrics", p.requireScope("ops.read", p.metrics))
 	mux.HandleFunc("GET /api/v1/me", p.me) // capabilities call
+	mux.HandleFunc("POST /api/v1/announce", p.requireScope("announce.send", p.announce))
 	mux.HandleFunc("POST /api/v1/ai", p.requireScope("ai.use", p.ai))
 	mux.HandleFunc("POST /api/v1/ai/decide", p.requireScope("ai.use", p.decide))
 	mux.HandleFunc("GET /api/v1/projects/{name}/docs", p.projectDocs)
@@ -74,6 +76,7 @@ func (p *Platform) Handler() http.Handler {
 
 func (p *Platform) ownerRoutes(mux *http.ServeMux) {
 	for pattern, handler := range map[string]http.HandlerFunc{
+		"GET /api/v1/announce":                                             p.announcements,
 		"GET /api/v1/projects":                                             p.listProjects,
 		"POST /api/v1/projects":                                            p.createProject,
 		"GET /api/v1/projects/{name}":                                      p.getProject,
@@ -115,6 +118,9 @@ func (p *Platform) ownerRoutes(mux *http.ServeMux) {
 		"GET /api/v1/scripts/{script}":                                     p.readScript,
 		"PUT /api/v1/scripts/{script}":                                     p.writeScript,
 		"DELETE /api/v1/scripts/{script}":                                  p.deleteScript,
+		"POST /api/v1/owner/2fa":                                           p.turnOnTwoFactor,
+		"DELETE /api/v1/owner/2fa":                                         p.turnOffTwoFactor,
+		"DELETE /api/v1/owner/session":                                     p.endSession,
 		"POST /api/v1/owner/key":                                           p.rotateOwner,
 		"DELETE /api/v1/owner/key-file":                                    p.removeKeyFile,
 	} {

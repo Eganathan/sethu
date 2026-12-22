@@ -9,6 +9,7 @@
     - { title: Store, url: /guides/store.html }
     - { title: Webhooks and cron jobs, url: /guides/webhooks-and-cron.html }
     - { title: Telegram, url: /guides/telegram.html }
+    - { title: Artifacts, url: /guides/artifacts.html }
     - { title: Scripts, url: /guides/scripts.html }
 - title: Run
   pages:

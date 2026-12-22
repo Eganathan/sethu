@@ -75,6 +75,8 @@ type Platform struct {
 	lastBackup    atomic.Pointer[backupNote]
 	alerts        alerts
 	commands      commandState
+	codes         signInCodes
+	announcing    sync.Mutex
 
 	failures rateWindow // wrong keys in the current minute
 	meter    meter

@@ -51,8 +51,9 @@ export default function Settings({ failed, theme, setTheme, signOut }) {
       <p role="status">{message}</p>
     </section>
     {asking && <Confirm title="Replace your owner key?" label="Replace" variant="primary" failed={failed} onCancel={() => setAsking(false)} onConfirm={async () => {
+      const { data: system } = await api('/system')
       const { data } = await api('/owner/key', { method: 'POST' })
-      setKey(data.key)
+      if (!system.two_factor) setKey(data.key) // otherwise the session carries on
       setAsking(false)
       setFresh(data.key)
     }}><p>Anything still using the old key will be refused.</p></Confirm>}

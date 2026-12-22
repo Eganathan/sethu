@@ -23,7 +23,7 @@ func principalOf(r *http.Request) (auth.Principal, bool) {
 // open lists what needs no key: the health check, the UI's own files (they
 // hold no data) and webhooks, which prove themselves their own way.
 func open(path string) bool {
-	return path == "/" || path == "/healthz" || path == "/ui" || path == commandsPath ||
+	return path == "/" || path == "/healthz" || path == "/ui" || path == commandsPath || path == signInPath ||
 		strings.HasPrefix(path, "/ui/") || strings.HasPrefix(path, "/hooks/")
 }
 

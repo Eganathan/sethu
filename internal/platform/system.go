@@ -142,6 +142,7 @@ func (p *Platform) system(w http.ResponseWriter, r *http.Request) {
 		"gemini_key_set":     p.Defs.Secret(geminiKey) != "",
 		"ai_calls_today":     p.Store.AICallsToday(),
 		"commands_on":        p.Defs.Secret(commandsSecret) != "",
+		"two_factor":         p.twoFactorOn(),
 		"passphrase_set":     p.Defs.Secret(backupPassphrase) != "",
 		"last_backup":        p.lastBackup.Load(),
 		"your_address":       address,
@@ -182,6 +183,7 @@ func (p *Platform) updateSettings(w http.ResponseWriter, r *http.Request) {
 		StoreMB         *int      `json:"store_mb"`
 		RatePerMinute   *int      `json:"rate_per_minute"`
 		TelegramChat    *string   `json:"telegram_chat"`
+		AnnounceChannel *string   `json:"announce_channel"`
 		AIModel         *string   `json:"ai_model"`
 		AIPerDay        *int      `json:"ai_per_day"`
 		BackupEvery     *string   `json:"backup_every"`
@@ -205,6 +207,7 @@ func (p *Platform) updateSettings(w http.ResponseWriter, r *http.Request) {
 	set(&s.StoreMB, in.StoreMB)
 	set(&s.RatePerMinute, in.RatePerMinute)
 	set(&s.TelegramChat, in.TelegramChat)
+	set(&s.AnnounceChannel, in.AnnounceChannel)
 	set(&s.AIModel, in.AIModel)
 	set(&s.AIPerDay, in.AIPerDay)
 	set(&s.BackupEvery, in.BackupEvery)
