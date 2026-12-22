@@ -203,7 +203,7 @@ func TestBlockedAndPerKeyAddresses(t *testing.T) {
 func TestCompression(t *testing.T) {
 	p, key, _ := owner(t)
 	h := p.Handler()
-	req := httptest.NewRequest("GET", "/api/v1/openapi.json", nil)
+	req := httptest.NewRequest("GET", "/api/v1/projects/tools/docs", nil)
 	req.Header.Set("X-API-Key", key)
 	plain := httptest.NewRecorder()
 	h.ServeHTTP(plain, req)

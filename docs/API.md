@@ -77,8 +77,14 @@ signed sender puts `HMAC-SHA256(body)` in `X-Hub-Signature-256` or
 
 Projects, tables, webhooks, jobs, keys, settings, health, backup and the owner
 key are managed under `/api/v1/` with the owner key; the UI uses these.
-`GET /api/v1/openapi.json` lists them, and
 `GET /api/v1/projects/{project}/openapi.json` describes a project's tables.
+
+## AI and announcements
+
+`POST /api/v1/ai`, `POST /api/v1/ai/decide` and `POST /api/v1/announce` take a
+key from **Settings**, **Sethu keys** (or a project key with that permission).
+Their [OpenAPI description](https://raw.githubusercontent.com/Eganathan/sethu/master/docs/openapi.json) is one file to hand to an
+agent; `GET /api/v1/openapi.json` leads to it.
 
 ## Limits
 

@@ -7,7 +7,8 @@ no app or agent needs the key itself.
 
 1. Make a key in [Google AI Studio](https://aistudio.google.com/apikey).
 2. Under **Connections**, **AI model**, save it, then ask a test question.
-3. In a project, make a key with **Ask the AI model**.
+3. Under **Settings**, **Sethu keys**, make a key with **Ask the AI model**.
+   A project key with that permission works too.
 
 ```bash
 curl -X POST https://your-server/api/v1/ai \
@@ -50,9 +51,10 @@ Neither call can change files or run anything.
 To let a coding agent or assistant ask your server:
 
 1. Put Sethu on a public `https` address.
-2. In a project, make **one key per agent**, named after it, with only **Ask the
-   AI model**. The name tells them apart, and you can revoke one alone.
-3. Give each agent its key as an environment variable, never in a prompt or a
+2. Under **Settings**, **Sethu keys**, make a key with **Ask the AI model**,
+   and **Post announcements** if the agent may post. One key can serve all your
+   agents; make more if you want to revoke one on its own.
+3. Give the agent the key as an environment variable, never in a prompt or a
    file that gets committed.
 
 Then tell the agent:
@@ -62,5 +64,8 @@ Then tell the agent:
 > everything it needs in the prompt: it remembers nothing between calls. Send
 > nothing private. On `PROVIDER_LIMIT`, `DAILY_LIMIT` or a busy model, carry on
 > without it.
+
+Or give it the [API description](https://raw.githubusercontent.com/Eganathan/sethu/master/docs/openapi.json), which covers
+asking and posting.
 
 All keys share one daily limit.

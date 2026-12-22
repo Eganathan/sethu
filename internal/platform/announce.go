@@ -7,6 +7,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/Eganathan/sethu/internal/auth"
 	"github.com/Eganathan/sethu/internal/store"
 )
 
@@ -58,6 +59,8 @@ func (p *Platform) announce(w http.ResponseWriter, r *http.Request) {
 	by := "owner"
 	if pr, _ := principalOf(r); pr.Project != "" {
 		by = pr.Project + " / " + pr.Name
+	} else if pr.Name != auth.OwnerName {
+		by = pr.Name // a Sethu key
 	}
 	if err := p.Store.AddPost(by, text); err != nil {
 		p.failed(w, r, err)

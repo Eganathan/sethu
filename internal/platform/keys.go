@@ -23,17 +23,62 @@ type keyView struct {
 	Addresses string   `json:"addresses,omitempty"`
 }
 
+// SethuScopes is what a key tied to no project may be given. Project data
+// stays with project keys.
+var SethuScopes = []string{"ai.use", "announce.send"}
+
+// sethuKey tells a Sethu key from the owner's own rows, which share the table.
+func sethuKey(k store.APIKey) bool {
+	return k.Project == "" && !strings.HasPrefix(k.Name, auth.OwnerName)
+}
+
+func views(keys []store.APIKey) []keyView {
+	out := []keyView{}
+	for _, k := range keys {
+		out = append(out, keyView{k.ID, k.Name, strings.Split(k.Scopes, ","), k.CreatedAt, k.RevokedAt, k.Addresses})
+	}
+	return out
+}
+
 func (p *Platform) listKeys(w http.ResponseWriter, r *http.Request) {
 	keys, err := p.Store.ListKeys(r.PathValue("name"))
 	if err != nil {
 		p.failed(w, r, err)
 		return
 	}
-	out := []keyView{}
-	for _, k := range keys {
-		out = append(out, keyView{k.ID, k.Name, strings.Split(k.Scopes, ","), k.CreatedAt, k.RevokedAt, k.Addresses})
+	writeJSON(w, 200, envelope{Data: views(keys), Page: &pageInfo{PageSize: len(keys)}})
+}
+
+func (p *Platform) listSethuKeys(w http.ResponseWriter, r *http.Request) {
+	rows, err := p.Store.ListKeys("")
+	if err != nil {
+		p.failed(w, r, err)
+		return
 	}
-	writeJSON(w, 200, envelope{Data: out, Page: &pageInfo{PageSize: len(out)}})
+	keys := slices.DeleteFunc(rows, func(k store.APIKey) bool { return !sethuKey(k) })
+	writeJSON(w, 200, envelope{Data: views(keys), Page: &pageInfo{PageSize: len(keys)}})
+}
+
+func (p *Platform) revokeSethuKey(w http.ResponseWriter, r *http.Request) {
+	rows, err := p.Store.ListKeys("")
+	if err != nil {
+		p.failed(w, r, err)
+		return
+	}
+	id := r.PathValue("id")
+	if !slices.ContainsFunc(rows, func(k store.APIKey) bool { return k.ID == id && sethuKey(k) }) {
+		p.fail(w, r, 404, "NOT_FOUND", "No such key.", false)
+		return
+	}
+	if err := p.Store.RevokeKey(id); err != nil {
+		p.failed(w, r, err)
+		return
+	}
+	w.WriteHeader(204)
+}
+
+func (p *Platform) createSethuKey(w http.ResponseWriter, r *http.Request) {
+	p.mintKey(w, r, "", SethuScopes)
 }
 
 func (p *Platform) createKey(w http.ResponseWriter, r *http.Request) {
@@ -42,6 +87,11 @@ func (p *Platform) createKey(w http.ResponseWriter, r *http.Request) {
 		p.fail(w, r, 404, "NOT_FOUND", "No such project.", false)
 		return
 	}
+	p.mintKey(w, r, name, KeyScopes)
+}
+
+// mintKey makes a key for a project, or for Sethu itself when name is "".
+func (p *Platform) mintKey(w http.ResponseWriter, r *http.Request, name string, allowed []string) {
 	var in struct {
 		Name      string   `json:"name"`
 		Scopes    []string `json:"scopes"`
@@ -50,12 +100,12 @@ func (p *Platform) createKey(w http.ResponseWriter, r *http.Request) {
 	if !p.decode(w, r, &in, 4096) {
 		return
 	}
-	if !projects.ValidName(in.Name) || in.Name == auth.OwnerName {
+	if !projects.ValidName(in.Name) || strings.HasPrefix(in.Name, auth.OwnerName) {
 		p.fail(w, r, 422, "VALIDATION_FAILED", "Name the key with small letters, digits and -.", false)
 		return
 	}
-	if len(in.Scopes) == 0 || slices.ContainsFunc(in.Scopes, func(s string) bool { return !slices.Contains(KeyScopes, s) }) {
-		p.fail(w, r, 422, "VALIDATION_FAILED", "Choose at least one of: "+strings.Join(KeyScopes, ", "), false)
+	if len(in.Scopes) == 0 || slices.ContainsFunc(in.Scopes, func(s string) bool { return !slices.Contains(allowed, s) }) {
+		p.fail(w, r, 422, "VALIDATION_FAILED", "Choose at least one of: "+strings.Join(allowed, ", "), false)
 		return
 	}
 	addresses := []string{}

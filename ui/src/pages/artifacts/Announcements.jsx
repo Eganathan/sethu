@@ -34,7 +34,7 @@ export default function Announcements({ system, failed, reload }) {
           <Button disabled={!text.trim()} onClick={() => setEditing({ name: '', text })}>Save as template</Button>
         </div>
         <p role="status">{note}</p>
-        <p className="muted">Agents post with a project key that may “Post announcements”: send {'{"text": "…"}'} to <code>/api/v1/announce</code>. At most 20 a day.</p>
+        <p className="muted">Agents post with a key from <a href="#/settings">Settings, Sethu keys</a>: send {'{"text": "…"}'} to <code>/api/v1/announce</code>. At most 20 a day.</p>
       </form>
       <Templates list={list} reload={templates.reload} failed={failed} onEdit={setEditing}
         onUse={words => { setText(words); setNote('Template added above.'); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />

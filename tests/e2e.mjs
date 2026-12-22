@@ -208,7 +208,9 @@ try {
     for (let i = 0; i < 40 && !await js(`!!${find}`); i++) await sleep(150)
     await js(`${find}.click()`); await sleep(300) }
   const saved = async () => { await see('Saved.'); await sleep(400) }
-  await click('Settings'); await edit('Limits'); await fill('Keep finished events', '14'); await click('Save'); await saved(); await see('14 days'); await click('Connections'); await see('Not set up'); await shot('12-connections'); await js(`location.hash='#/connections/ai'`); await see('Gemini API key'); await shot('12-ai'); await js(`location.hash='#/connections/signin'`); await see('Firebase project ID'); await fill('Firebase project ID', 'my-sites')
+  await click('Settings'); await click('New key'); await fill('Name', 'agents'); await click('Create'); await see('Shown only once'); const sk = await secret(); await click('I have saved it'); await see('agents')
+  expect('a Sethu key reaches no projects', await fetch(base + '/api/v1/projects', { headers: { 'X-API-Key': sk } }).then(r => r.status), 403); step('settings: a Sethu key')
+  await edit('Limits'); await fill('Keep finished events', '14'); await click('Save'); await saved(); await see('14 days'); await click('Connections'); await see('Not set up'); await shot('12-connections'); await js(`location.hash='#/connections/ai'`); await see('Gemini API key'); await shot('12-ai'); await js(`location.hash='#/connections/signin'`); await see('Firebase project ID'); await fill('Firebase project ID', 'my-sites')
   await fill('Allowed websites', 'example.com\n*.example.com'); await click('Save'); await see('Saved.')
   const preflight = origin => fetch(base + '/api/v1/demo/posts', { method: 'OPTIONS', headers: { Origin: origin } }).then(r => r.headers.get('access-control-allow-origin'))
   expect('listed site', await preflight('https://tools.example.com'), 'https://tools.example.com'); expect('other site', await preflight('https://example.org'), null)

@@ -81,6 +81,9 @@ func (p *Platform) ownerRoutes(mux *http.ServeMux) {
 		"DELETE /api/v1/announce/templates":                                p.deletePostTemplate,
 		"DELETE /api/v1/announce":                                          p.removeAnnouncements,
 		"GET /api/v1/announce":                                             p.announcements,
+		"GET /api/v1/keys":                                                 p.listSethuKeys,
+		"POST /api/v1/keys":                                                p.createSethuKey,
+		"DELETE /api/v1/keys/{id}":                                         p.revokeSethuKey,
 		"GET /api/v1/projects":                                             p.listProjects,
 		"POST /api/v1/projects":                                            p.createProject,
 		"GET /api/v1/projects/{name}":                                      p.getProject,
@@ -285,42 +288,9 @@ func (p *Platform) me(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, envelope{Data: principal})
 }
 
+// openAPISpec is read from GitHub, so the program does not carry it.
+const openAPISpec = "https://raw.githubusercontent.com/Eganathan/sethu/master/docs/openapi.json"
+
 func (p *Platform) openAPI(w http.ResponseWriter, r *http.Request) {
-	const prj = "/api/v1/projects/{name}"
-	writeJSON(w, 200, map[string]any{
-		"openapi": "3.1.0",
-		"info":    map[string]string{"title": "Sethu", "version": Version},
-		"paths": map[string]any{
-			"/healthz":                          map[string]string{"get": "Health, no credential, no data"},
-			"/hooks/{endpoint}":                 map[string]string{"post": "Webhook delivery (signature or secret header)"},
-			"/hooks/{endpoint}/{token}":         map[string]string{"post": "Webhook delivery to a secret address"},
-			"/api/v1/me":                        map[string]string{"get": "Who this credential is and its scopes"},
-			"/api/v1/events":                    map[string]string{"get": "List events; filter.project/type/status, cursor paging"},
-			"/api/v1/events/{id}":               map[string]string{"delete": "Delete a finished event"},
-			"/api/v1/events/{id}/replay":        map[string]string{"post": "Replay a finished event"},
-			"/api/v1/jobs":                      map[string]string{"get": "List cron jobs"},
-			"/api/v1/jobs/{id}/run":             map[string]string{"post": "Run a job now"},
-			"/api/v1/metrics":                   map[string]string{"get": "Event counts by status"},
-			prj + "/store":                      map[string]string{"get": "Collections (store.read)"},
-			prj + "/store/{collection}":         map[string]string{"get": "Items; prefix, cursor (store.read)", "delete": "Delete the collection (store.write)"},
-			prj + "/store/{collection}/{key}":   map[string]string{"get": "Read an item", "put": "Write {value, ttl}", "delete": "Delete an item"},
-			"/api/v1/projects":                  map[string]string{"get": "List projects (owner)", "post": "Create (owner)"},
-			prj:                                 map[string]string{"get": "A project (owner)", "patch": "Edit", "delete": "Delete with ?confirm=name"},
-			prj + "/webhooks":                   map[string]string{"post": "Create a webhook (owner)"},
-			prj + "/webhooks/{hook}":            map[string]string{"patch": "Edit (owner)", "delete": "Delete"},
-			prj + "/webhooks/{hook}/secret":     map[string]string{"post": "New secret (owner)"},
-			prj + "/jobs":                       map[string]string{"post": "Create a cron job (owner)"},
-			prj + "/jobs/{job}":                 map[string]string{"patch": "Edit or pause (owner)", "delete": "Delete"},
-			prj + "/keys":                       map[string]string{"get": "List keys (owner)", "post": "Create a key"},
-			prj + "/keys/{id}":                  map[string]string{"delete": "Revoke (owner)"},
-			"/api/v{version}/{project}/{table}": map[string]string{"get": "List a table's records", "post": "Create one"},
-			prj + "/tables":                     map[string]string{"get": "Tables (owner)", "post": "Create one"},
-			prj + "/openapi.json":               map[string]string{"get": "A project's published tables (owner)"},
-			"/api/v1/cron/preview":              map[string]string{"post": "Next run times of a schedule (owner)"},
-			"/api/v1/system":                    map[string]string{"get": "Health, memory, disk, traffic (owner)"},
-			"/api/v1/settings":                  map[string]string{"patch": "Days to keep events (owner)"},
-			"/api/v1/backup":                    map[string]string{"get": "Download data, definitions and secrets (owner)"},
-			"/api/v1/owner/key":                 map[string]string{"post": "Replace the owner key (owner)"},
-		},
-	})
+	http.Redirect(w, r, openAPISpec, http.StatusFound)
 }

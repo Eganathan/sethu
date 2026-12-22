@@ -14,6 +14,7 @@ export const places = [
   ['#/health', 'Health', 'status memory cpu disk traffic usage version'],
   ['#/settings', 'Settings', 'preferences configuration'],
   ['#/settings', 'Backup', 'export download restore data passphrase'],
+  ['#/settings', 'Sethu keys', 'api key agent token access ai announce'],
   ['#/settings', 'Owner key', 'password replace rotate security'],
   ['#/settings', 'Time zone', 'clock dates schedule'],
   ['#/settings', 'API domain', 'short address url hostname'],

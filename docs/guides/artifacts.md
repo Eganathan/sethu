@@ -18,7 +18,8 @@ subscribed.
 **Find my channel** works only while Telegram commands are off; turn them on
 again afterwards.
 
-For an agent or a script, make a project key that may **Post announcements**:
+For an agent or a script, make a key under **Settings**, **Sethu keys**, that
+may **Post announcements**:
 
 ```sh
 curl -X POST https://your-server/api/v1/announce \

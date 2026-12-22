@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { api, download, setKey } from '../api.js'
 import Button from '../components/Button.jsx'
 import Confirm from '../components/Confirm.jsx'
+import KeyList from '../components/KeyList.jsx'
 import Saved from '../components/Saved.jsx'
 import Secret from '../components/Secret.jsx'
 import useLoad from '../components/useLoad.js'
@@ -44,6 +45,15 @@ export default function Settings({ failed, theme, setTheme, signOut }) {
       <h2>Your owner key</h2>
       <p className="muted">Replace it whenever you like. The old one stops working at once. Project keys are not affected.</p>
       <Button onClick={() => setAsking(true)}>Replace key</Button>
+    </section>
+    <section className="card" aria-label="Sethu keys">
+      <div className="head">
+        <h2>Sethu keys</h2>
+        <a href="https://raw.githubusercontent.com/Eganathan/sethu/master/docs/openapi.json" target="_blank" rel="noreferrer">API description</a>
+      </div>
+      <KeyList base="/keys" failed={failed} initial={['ai.use']}
+        choices={[['ai.use', 'Ask the AI model (costs you money)'], ['announce.send', 'Post announcements to your channel']]}
+        about="For your agents and tools: the AI model and announcements, in no project. Project data needs a project’s own key." />
     </section>
     <Server failed={failed} />
     <section className="card">
