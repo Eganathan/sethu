@@ -44,3 +44,23 @@ curl -X POST https://your-server/api/v1/ai/decide \
 questions make one call. There is no option to stop Google keeping these.
 
 Neither call can change files or run anything.
+
+## A second opinion for your agents
+
+To let a coding agent or assistant ask your server:
+
+1. Put Sethu on a public `https` address.
+2. In a project, make **one key per agent**, named after it, with only **Ask the
+   AI model**. The name tells them apart, and you can revoke one alone.
+3. Give each agent its key as an environment variable, never in a prompt or a
+   file that gets committed.
+
+Then tell the agent:
+
+> For a second opinion, POST to `https://your-server/api/v1/ai` with the header
+> `X-API-Key: $SETHU_KEY` and `{"prompt": "...", "system": "..."}`. Put
+> everything it needs in the prompt: it remembers nothing between calls. Send
+> nothing private. On `PROVIDER_LIMIT`, `DAILY_LIMIT` or a busy model, carry on
+> without it.
+
+All keys share one daily limit.
