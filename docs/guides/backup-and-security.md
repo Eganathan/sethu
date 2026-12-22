@@ -39,3 +39,10 @@ one from when the backup was made.
   shows is yours. If you lock yourself out, edit `blocked` in
   `definitions.json` and restart.
 - A project key left in a web page is public. Use sign-in there instead.
+
+## Moving to another server
+
+Install Sethu on the new server, at the same version or newer, then restore
+your backup there. Artifacts are part of Sethu, so what you added, with its
+settings, templates and last post, comes back with the data. `sethu restore`
+tells you if another version made the backup.

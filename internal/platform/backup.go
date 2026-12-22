@@ -32,6 +32,7 @@ func (p *Platform) writeBackup(w io.Writer) error {
 		return err
 	}
 	zip := gzip.NewWriter(w)
+	zip.Comment = backup.Comment + Version // which Sethu made it
 	archive := tar.NewWriter(zip)
 	for _, path := range []string{database, filepath.Join(data, "projects.json"),
 		filepath.Join(data, "definitions.json"), filepath.Join(data, "secrets.json")} {

@@ -10,6 +10,7 @@ import (
 
 	"github.com/Eganathan/sethu/internal/backup"
 	"github.com/Eganathan/sethu/internal/config"
+	"github.com/Eganathan/sethu/internal/platform"
 )
 
 // restore --file BACKUP [--dir FOLDER]: put a downloaded or Telegram backup
@@ -41,7 +42,9 @@ func restoreCmd(args []string) error {
 	if err != nil {
 		return err
 	}
-	aside, err := backup.Restore(data, os.Getenv("SETHU_BACKUP_PASSPHRASE"), *dir, filepath.Base(cfg.DBPath))
+	pass := os.Getenv("SETHU_BACKUP_PASSPHRASE")
+	made := backup.MadeBy(data, pass)
+	aside, err := backup.Restore(data, pass, *dir, filepath.Base(cfg.DBPath))
 	if err != nil {
 		if aside != "" {
 			return fmt.Errorf("%w (the earlier files are in %s)", err, aside)
@@ -50,6 +53,9 @@ func restoreCmd(args []string) error {
 	}
 	fmt.Printf("Restored into %s.\nWhat was there before is in %s.\nStart Sethu again: systemctl start sethu\n", *dir, aside)
 	fmt.Println("The owner key is the one from when the backup was made.")
+	if made != "" && made != platform.Version {
+		fmt.Printf("Note: Sethu %s made this backup and this is %s. An older Sethu drops settings it does not know, so run %s or newer.\n", made, platform.Version, made)
+	}
 	return nil
 }
 

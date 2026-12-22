@@ -137,3 +137,26 @@ func unpack(data []byte, dir, dbName string) ([]string, error) {
 	}
 	return names, nil
 }
+
+// Comment marks, in the archive's header, which version made a backup.
+const Comment = "sethu "
+
+// MadeBy is the version of Sethu that wrote a backup, or "" if it cannot be
+// told (backups made before versions were recorded).
+func MadeBy(data []byte, passphrase string) string {
+	if bytes.HasPrefix(data, []byte(magic)) {
+		var err error
+		if data, err = Decrypt(data, passphrase); err != nil {
+			return ""
+		}
+	}
+	zip, err := gzip.NewReader(bytes.NewReader(data))
+	if err != nil {
+		return ""
+	}
+	version, ok := strings.CutPrefix(zip.Comment, Comment)
+	if !ok {
+		return ""
+	}
+	return version
+}
