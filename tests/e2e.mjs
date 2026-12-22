@@ -259,6 +259,7 @@ try {
   await fill('Owner key', key); await click('Sign in'); await see('Artifacts'); await click('Artifacts'); await see('Not added'); await shot('19-artifacts')
   await js(`location.hash='#/artifacts/announce'`); await see('The channel is'); await js(`document.querySelectorAll('input[name=kind]')[1].click()`); await see('Find my channel'); await click('Find my channel'); await see('Nothing yet'); await js(`document.querySelectorAll('input[name=kind]')[0].click()`); await sleep(200); await fill('Channel', '@sethu_news'); await click('Add'); await see('New post')
   await js(`(()=>{const e=document.querySelector('textarea');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(e,'Sethu has a new version');e.dispatchEvent(new Event('input',{bubbles:true}))})()`)
+  await fill('Template name', 'Release'); await click('Save as template'); await see('Template saved.'); await click('Release')
   await click('Post'); await see('Post to @sethu_news?'); await click('Post'); await see('Posted.'); await see('owner'); await shot('20-announce')
   expect('announced', messages.at(-1), 'Sethu has a new version'); step('artifacts: a post reaches the channel')
   const codeSent = () => messages.at(-1).match(/code: (\d{6})/)[1]

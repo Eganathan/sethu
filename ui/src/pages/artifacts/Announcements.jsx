@@ -14,6 +14,18 @@ export default function Announcements({ system, failed, reload }) {
   const [note, setNote] = useState('')
   const [message, save] = useSave(failed, reload)
   const posts = useLoad('/announce', failed)
+  const templates = useLoad('/announce/templates', failed)
+  const [name, setName] = useState('')
+
+  async function template(method, path, body, done) {
+    try {
+      await api(path, { method, body })
+      await templates.reload()
+      setNote(done)
+    } catch (failure) {
+      setNote(failed(failure))
+    }
+  }
   const [found, setFound] = useState([])
   const [looking, setLooking] = useState('')
 
@@ -58,8 +70,16 @@ export default function Announcements({ system, failed, reload }) {
       <p role="status">{message}</p>
     </form>
     {on && <form className="card" onSubmit={e => { e.preventDefault(); setNote(''); setAsking(true) }}>
+      {templates.data?.length > 0 && <div className="actions">
+        {templates.data.map(t => <Button key={t.name} onClick={() => { setText(t.text); setName(t.name); setNote('') }}>{t.name}</Button>)}
+      </div>}
       <label>New post<textarea rows={5} maxLength={3500} required value={text} onChange={e => setText(e.target.value)} /></label>
       <div className="actions"><Button type="submit" variant="primary">Post</Button></div>
+      <label>Template name<input value={name} maxLength={40} onChange={e => setName(e.target.value)} placeholder="To reuse this wording" /></label>
+      <div className="actions">
+        <Button disabled={!name.trim() || !text.trim()} onClick={() => template('POST', '/announce/templates', { name, text }, 'Template saved.')}>Save as template</Button>
+        {templates.data?.some(t => t.name === name) && <Button onClick={() => template('DELETE', `/announce/templates?name=${encodeURIComponent(name)}`, undefined, 'Template deleted.')}>Delete template</Button>}
+      </div>
       <p role="status">{note}</p>
       <p className="muted">Agents post with a project key that may “Post announcements”: send {'{"text": "…"}'} to <code>/api/v1/announce</code>. At most 20 a day.</p>
     </form>}

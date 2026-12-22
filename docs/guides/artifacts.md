@@ -27,6 +27,8 @@ curl -X POST https://your-server/api/v1/announce \
 ```
 
 Sethu keeps only the last post you sent; earlier ones leave no words behind.
+Wording you use often can be saved as a template (up to 20): write it, name it
+and **Save as template**.
 
 A post is up to 3500 characters. There are at most 20 a day (UTC), and the same
 text is refused for 24 hours, so a caller that retries does not post twice.

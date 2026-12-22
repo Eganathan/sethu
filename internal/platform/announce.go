@@ -1,9 +1,13 @@
 package platform
 
 import (
+	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/Eganathan/sethu/internal/store"
 )
 
 // Announcements: the bot posts to the owner's Telegram channel, so Telegram
@@ -69,4 +73,55 @@ func (p *Platform) announcements(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, 200, envelope{Data: posts, Page: &pageInfo{PageSize: len(posts)}})
+}
+
+const templatesMost = 20
+
+func (p *Platform) postTemplates(w http.ResponseWriter, r *http.Request) {
+	list, err := p.Store.PostTemplates()
+	if err != nil {
+		p.failed(w, r, err)
+		return
+	}
+	writeJSON(w, 200, envelope{Data: list, Page: &pageInfo{PageSize: len(list)}})
+}
+
+// savePostTemplate adds one, or replaces the one with the same name.
+func (p *Platform) savePostTemplate(w http.ResponseWriter, r *http.Request) {
+	var in store.PostTemplate
+	if !p.decode(w, r, &in, 16<<10) {
+		return
+	}
+	in.Name, in.Text = strings.TrimSpace(in.Name), strings.TrimSpace(in.Text)
+	if in.Name == "" || utf8.RuneCountInString(in.Name) > 40 || in.Text == "" || utf8.RuneCountInString(in.Text) > announceLength {
+		p.fail(w, r, 422, "VALIDATION_FAILED", "A template needs a name of up to 40 characters and 1 to 3500 characters of text.", false)
+		return
+	}
+	list, err := p.Store.PostTemplates()
+	if err != nil {
+		p.failed(w, r, err)
+		return
+	}
+	if len(list) >= templatesMost && !slices.ContainsFunc(list, func(t store.PostTemplate) bool { return t.Name == in.Name }) {
+		p.fail(w, r, 422, "VALIDATION_FAILED", "Keep at most 20 templates. Delete one first.", false)
+		return
+	}
+	if err := p.Store.SavePostTemplate(in.Name, in.Text); err != nil {
+		p.failed(w, r, err)
+		return
+	}
+	w.WriteHeader(204)
+}
+
+func (p *Platform) deletePostTemplate(w http.ResponseWriter, r *http.Request) {
+	err := p.Store.DeletePostTemplate(r.URL.Query().Get("name"))
+	if errors.Is(err, store.ErrNotFound) {
+		p.fail(w, r, 404, "NOT_FOUND", "No template by that name.", false)
+		return
+	}
+	if err != nil {
+		p.failed(w, r, err)
+		return
+	}
+	w.WriteHeader(204)
 }

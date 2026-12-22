@@ -76,3 +76,42 @@ func (s *Store) PostedToday(text string) (n int, same bool, err error) {
 	}
 	return n, same, err
 }
+
+// PostTemplate is wording saved to use again.
+type PostTemplate struct {
+	Name string `json:"name"`
+	Text string `json:"text"`
+}
+
+func (s *Store) PostTemplates() ([]PostTemplate, error) {
+	rows, err := s.db.Query(`SELECT name,text FROM post_templates ORDER BY name`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []PostTemplate{}
+	for rows.Next() {
+		var t PostTemplate
+		if err := rows.Scan(&t.Name, &t.Text); err != nil {
+			return nil, err
+		}
+		out = append(out, t)
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) SavePostTemplate(name, text string) error {
+	_, err := s.db.Exec(`INSERT INTO post_templates(name,text) VALUES(?,?) ON CONFLICT(name) DO UPDATE SET text=excluded.text`, name, text)
+	return err
+}
+
+func (s *Store) DeletePostTemplate(name string) error {
+	res, err := s.db.Exec(`DELETE FROM post_templates WHERE name=?`, name)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}

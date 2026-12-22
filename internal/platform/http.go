@@ -76,6 +76,9 @@ func (p *Platform) Handler() http.Handler {
 
 func (p *Platform) ownerRoutes(mux *http.ServeMux) {
 	for pattern, handler := range map[string]http.HandlerFunc{
+		"GET /api/v1/announce/templates":                                   p.postTemplates,
+		"POST /api/v1/announce/templates":                                  p.savePostTemplate,
+		"DELETE /api/v1/announce/templates":                                p.deletePostTemplate,
 		"GET /api/v1/announce":                                             p.announcements,
 		"GET /api/v1/projects":                                             p.listProjects,
 		"POST /api/v1/projects":                                            p.createProject,
