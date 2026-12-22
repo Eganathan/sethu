@@ -8,23 +8,51 @@ import useSave from '../connections/useSave.js'
 export default function Announcements({ system, failed, reload }) {
   const on = system.settings.announce_channel
   const [channel, setChannel] = useState(on)
+  const [kind, setKind] = useState(on.startsWith('-') ? 'private' : 'public')
   const [text, setText] = useState('')
   const [asking, setAsking] = useState(false)
   const [note, setNote] = useState('')
   const [message, save] = useSave(failed, reload)
   const posts = useLoad('/announce', failed)
+  const [found, setFound] = useState([])
+  const [looking, setLooking] = useState('')
+
+  async function find() {
+    setLooking('Looking…')
+    try {
+      const { data } = await api('/telegram/channels', { method: 'POST' })
+      setFound(data)
+      setLooking(data.length ? 'Choose your channel.' : 'Nothing yet. Post any message in the channel, then try again.')
+    } catch (failure) {
+      setLooking(failed(failure))
+    }
+  }
 
   return <>
     <form className="card" onSubmit={e => save(e, { announce_channel: channel.trim() })}>
       {!system.telegram_token_set && <p className="alert">First set up your bot under <a href="#/connections/telegram">Connections, Telegram</a>.</p>}
+      <fieldset className="choice">
+        <legend>The channel is</legend>
+        {['public', 'private'].map(k => <label className="check" key={k}>
+          <input type="radio" name="kind" checked={kind === k} onChange={() => { setKind(k); setChannel(''); setFound([]); setLooking('') }} /> {k === 'public' ? 'Public' : 'Private'}
+        </label>)}
+      </fieldset>
       <ol className="steps">
-        <li>In Telegram, make a channel (New Channel). Choose <b>Public</b> and give it a link, such as <code>t.me/yourchannel</code>.</li>
+        <li>In Telegram, make a {kind} channel (New Channel).</li>
         <li>Open the channel’s <b>Administrators</b>, add your bot, and let it post messages.</li>
-        <li>Below, write <code>@yourchannel</code>: the link’s last part with @ in front. Then <b>Add</b>.</li>
+        <li>{kind === 'public' ? <>Below, write <code>@yourchannel</code>: the last part of its link with @ in front.</> : <>Post any message in the channel, then press <b>Find my channel</b> and choose it. An invite link will not do.</>}</li>
+        <li>Press <b>{on ? 'Save' : 'Add'}</b>.</li>
       </ol>
-      <label>Channel<input value={channel} onChange={e => setChannel(e.target.value)} placeholder="@yourchannel or -100…" /></label>
+      {kind === 'public'
+        ? <label>Channel<input value={channel} onChange={e => setChannel(e.target.value)} placeholder="@yourchannel" required /></label>
+        : <>
+          <div className="actions"><Button onClick={find} disabled={!system.telegram_token_set}>Find my channel</Button></div>
+          {found.length > 0 && <div className="actions">{found.map(c => <Button key={c.id} onClick={() => { setChannel(c.id); setFound([]); setLooking('') }}>{c.name}</Button>)}</div>}
+          {looking && <p role="status">{looking}</p>}
+          {channel && <p className="muted">Chosen: <code>{channel}</code></p>}
+        </>}
       <div className="actions">
-        <Button type="submit" variant="primary">{on ? 'Save' : 'Add'}</Button>
+        <Button type="submit" variant="primary" disabled={!channel}>{on ? 'Save' : 'Add'}</Button>
         {on && <Button onClick={async e => { await save(e, { announce_channel: '' }); setChannel('') }}>Remove</Button>}
       </div>
       <p role="status">{message}</p>
@@ -35,6 +63,7 @@ export default function Announcements({ system, failed, reload }) {
       <p role="status">{note}</p>
       <p className="muted">Agents post with a project key that may “Post announcements”: send {'{"text": "…"}'} to <code>/api/v1/announce</code>. At most 20 a day.</p>
     </form>}
+    {posts.data?.length > 0 && <h2>Last post</h2>}
     {posts.data?.length > 0 && <ul className="list">
       {posts.data.map(post => <li className="card" key={post.at + post.text}>
         <div><p>{post.text}</p><small className="muted">{new Date(post.at).toLocaleString()} · {post.by}</small></div>

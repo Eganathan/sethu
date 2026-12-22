@@ -24,6 +24,8 @@ const (
 	commandsSecret = "telegram:commands"
 )
 
+const wantedUpdates = `{"allowed_updates":["message","channel_post","my_chat_member"]}`
+
 const commandHelp = `/status  disk, memory, events, traffic
 /failures  what failed lately
 /run PROJECT JOB  run a cron job now
@@ -220,7 +222,7 @@ func (p *Platform) disableCommands(w http.ResponseWriter, r *http.Request) {
 // telegramSenders lists who has written to the bot lately, to find your ID.
 // Telegram gives this only while no webhook is set.
 func (p *Platform) telegramSenders(w http.ResponseWriter, r *http.Request) {
-	raw, err := p.telegramResult(r.Context(), "getUpdates", "application/json", strings.NewReader("{}"))
+	raw, err := p.telegramResult(r.Context(), "getUpdates", "application/json", strings.NewReader(wantedUpdates))
 	if err != nil {
 		p.fail(w, r, 502, "TELEGRAM_FAILED", err.Error(), true)
 		return
@@ -236,6 +238,42 @@ func (p *Platform) telegramSenders(w http.ResponseWriter, r *http.Request) {
 		if m := u.Message; m != nil && !seen[m.From.ID] {
 			seen[m.From.ID] = true
 			out = append(out, sender{strconv.FormatInt(m.From.ID, 10), strings.TrimSpace(m.From.FirstName + " " + m.From.Username)})
+		}
+	}
+	writeJSON(w, 200, envelope{Data: out, Page: &pageInfo{PageSize: len(out)}})
+}
+
+// telegramChannels lists the channels the bot has heard from, to find a
+// private one's number. As with senders, only while commands are off.
+func (p *Platform) telegramChannels(w http.ResponseWriter, r *http.Request) {
+	raw, err := p.telegramResult(r.Context(), "getUpdates", "application/json", strings.NewReader(wantedUpdates))
+	if err != nil {
+		p.fail(w, r, 502, "TELEGRAM_FAILED", err.Error(), true)
+		return
+	}
+	type about struct {
+		Chat struct {
+			ID    int64  `json:"id"`
+			Type  string `json:"type"`
+			Title string `json:"title"`
+		} `json:"chat"`
+	}
+	var updates []struct {
+		Post   *about `json:"channel_post"`
+		Joined *about `json:"my_chat_member"`
+	}
+	_ = json.Unmarshal(raw, &updates)
+	type channel struct {
+		ID   string `json:"id"`
+		Name string `json:"name"`
+	}
+	seen, out := map[int64]bool{}, []channel{}
+	for _, u := range updates {
+		for _, a := range []*about{u.Post, u.Joined} {
+			if a != nil && a.Chat.Type == "channel" && !seen[a.Chat.ID] {
+				seen[a.Chat.ID] = true
+				out = append(out, channel{strconv.FormatInt(a.Chat.ID, 10), a.Chat.Title})
+			}
 		}
 	}
 	writeJSON(w, 200, envelope{Data: out, Page: &pageInfo{PageSize: len(out)}})

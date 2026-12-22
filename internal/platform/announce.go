@@ -63,7 +63,7 @@ func (p *Platform) announce(w http.ResponseWriter, r *http.Request) {
 }
 
 func (p *Platform) announcements(w http.ResponseWriter, r *http.Request) {
-	posts, err := p.Store.Posts(20)
+	posts, err := p.Store.LastPost()
 	if err != nil {
 		p.failed(w, r, err)
 		return

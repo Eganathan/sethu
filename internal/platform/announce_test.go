@@ -68,4 +68,10 @@ func TestAnnounce(t *testing.T) {
 		do(201, "POST", at, owner, `{"text":"post `+strings.Repeat("x", i)+`"}`)
 	}
 	do(429, "POST", at, owner, `{"text":"one too many"}`)
+	// Only the last post's words are kept, and the first is still not repeated.
+	list := do(200, "GET", at, owner, "")
+	if strings.Contains(list, "Sethu is out") || strings.Count(list, `"text"`) != 1 {
+		t.Fatalf("kept: %s", list)
+	}
+	do(409, "POST", at, owner, `{"text":"Sethu is out"}`)
 }

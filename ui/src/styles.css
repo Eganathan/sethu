@@ -109,3 +109,4 @@ ol.list { list-style: none; }
 .icon-button:hover { color: var(--ek-text); background: var(--ek-soft); }
 .steps { padding-left: 1.2em; margin: 0 0 var(--ek-space-3); }
 .steps li { margin-bottom: var(--ek-space-2); }
+.choice { border: 0; padding: 0; margin: 0 0 var(--ek-space-3); display: flex; gap: var(--ek-space-4); }

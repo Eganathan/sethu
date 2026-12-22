@@ -8,10 +8,15 @@ Both use the bot token saved under **Connections**, **Telegram**.
 Your bot posts to your Telegram channel, so Telegram looks after who is
 subscribed.
 
-1. Make a channel in Telegram and add your bot as an admin that may post.
-2. Under **Artifacts**, **Announcements**, enter the channel (`@name`, or its
-   number starting `-100`) and press **Add**.
+1. Make a channel in Telegram, private or public, and add your bot as an admin
+   that may post.
+2. Under **Artifacts**, **Announcements**: for a public channel enter `@name`.
+   For a private one, post any message in it and press **Find my channel**.
+   An invite link will not do. Then press **Add**.
 3. Write a post and press **Post**.
+
+**Find my channel** works only while Telegram commands are off; turn them on
+again afterwards.
 
 For an agent or a script, make a project key that may **Post announcements**:
 
@@ -20,6 +25,8 @@ curl -X POST https://your-server/api/v1/announce \
   -H "X-API-Key: $SETHU_KEY" -H "Content-Type: application/json" \
   -d '{"text": "Version 1.2 is out."}'
 ```
+
+Sethu keeps only the last post you sent; earlier ones leave no words behind.
 
 A post is up to 3500 characters. There are at most 20 a day (UTC), and the same
 text is refused for 24 hours, so a caller that retries does not post twice.
