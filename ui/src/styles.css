@@ -17,6 +17,14 @@ pre { background: var(--ek-code); color: var(--ek-code-text); padding: var(--ek-
 .rail nav a:hover { color: var(--ek-text); }
 .rail nav a[aria-current] { color: var(--ek-accent); background: var(--ek-soft); }
 .tabs a { text-decoration: none; color: var(--ek-muted); padding: var(--ek-space-1) 0; border-bottom: 2px solid transparent; }
+.tabs button { min-height: 40px; padding: var(--ek-space-1) 0; background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--ek-muted); font: inherit; cursor: pointer; }
+.tabs button[aria-pressed="true"] { color: var(--ek-text); border-bottom-color: var(--ek-accent); }
+.card.connection { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--ek-space-2); padding: var(--ek-space-1) var(--ek-space-2) var(--ek-space-1) var(--ek-space-4); margin-bottom: var(--ek-space-4); overflow-wrap: anywhere; }
+.toolbar { display: flex; gap: var(--ek-space-3); margin-bottom: var(--ek-space-3); }
+.toolbar input { flex: 1; min-width: 0; }
+.list .card.entry { flex-wrap: nowrap; align-items: flex-start; padding: var(--ek-space-3) var(--ek-space-3) var(--ek-space-3) var(--ek-space-4); }
+.entry > div:first-child { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--ek-space-1); overflow-wrap: anywhere; }
+.waiting .card { border-color: var(--ek-accent); }
 .tabs a[aria-current] { color: var(--ek-text); border-bottom-color: var(--ek-accent); }
 body:has(.rail) main { margin-left: max(92px, calc(50% - 480px + 46px)); margin-right: auto; }
 .tabs { display: flex; flex-wrap: wrap; gap: var(--ek-space-4); border-bottom: 1px solid var(--ek-border); margin-bottom: var(--ek-space-4); }
