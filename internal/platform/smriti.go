@@ -462,10 +462,10 @@ func (p *Platform) connectSmriti(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s := p.Defs.Settings()
-	s.SmritiRepo = strings.TrimSpace(in.Repo)
+	s.SmritiRepo = repoName(in.Repo)
 	token := strings.TrimSpace(in.Token)
 	if !repoPattern.MatchString(s.SmritiRepo) || token == "" {
-		p.fail(w, r, 422, "VALIDATION_FAILED", "Give the repository as owner/name, and a token for it.", false)
+		p.fail(w, r, 422, "VALIDATION_FAILED", "Paste the repository's address, and a token for it.", false)
 		return
 	}
 	repo := smriti.Repo{API: p.GitHubAPI, Name: s.SmritiRepo, Token: token, Client: p.Client}
@@ -482,6 +482,15 @@ func (p *Platform) connectSmriti(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(204)
+}
+
+// repoName takes owner/name from whatever GitHub address was pasted.
+func repoName(address string) string {
+	s := strings.TrimSpace(address)
+	for _, prefix := range []string{"https://github.com/", "git@github.com:"} {
+		s = strings.TrimPrefix(s, prefix)
+	}
+	return strings.TrimSuffix(strings.TrimSuffix(s, "/"), ".git")
 }
 
 var repoPattern = regexp.MustCompile(`^[A-Za-z0-9-]{1,39}/[A-Za-z0-9_-][A-Za-z0-9._-]{0,99}$`)

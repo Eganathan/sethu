@@ -45,9 +45,10 @@ What your agents should remember about you, kept as files in a **private**
 GitHub repository of yours. Sethu is only the way in.
 
 1. On GitHub, make a private repository with a README.
-2. Make a fine-grained token for that repository only, with **Contents** and
-   **Issues** set to **Read and write**. Without Issues you answer in Sethu only.
-3. Under **Artifacts**, **Smriti**, enter both and press **Save**.
+2. Under **Artifacts**, **Smriti**, paste its address.
+3. Press **Make its token on GitHub**. The permissions are filled in: choose
+   only that repository, generate it, paste it back and press **Save**. The
+   token lasts a year; without Issues you answer in Sethu only.
 
 For each agent, make a key under **Settings**, **Sethu keys**, that may read
 Smriti, add to it, or both. Reading your feedback is a separate permission.

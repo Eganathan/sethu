@@ -44,13 +44,14 @@ function Connect({ repo, failed, reload, done }) {
     }
   }
 
+  // GitHub fills in the name, permissions and a year; only the repository is left to pick.
+  const owner = name.match(/(?:github\.com[/:])?([A-Za-z0-9-]+)\/[^/]+\/?$/)?.[1]
+  const tokenPage = 'https://github.com/settings/personal-access-tokens/new?name=Smriti&description=Smriti+memory+in+Sethu&contents=write&issues=write&expires_in=366'
+    + (owner ? `&target_name=${owner}` : '')
+
   return <form onSubmit={connect}>
-    <ol className="steps">
-      <li>On GitHub, make a <b>private</b> repository with a README.</li>
-      <li>Under Settings, Developer settings, make a fine-grained token for <b>that repository only</b>, with <b>Contents</b> and <b>Issues</b> set to <b>Read and write</b>.</li>
-      <li>Enter both here and press <b>Save</b>.</li>
-    </ol>
-    <label>Repository<input value={name} onChange={e => setName(e.target.value)} placeholder="owner/name" required /></label>
+    <label>Repository address<input value={name} onChange={e => setName(e.target.value)} placeholder="https://github.com/you/smriti" required /></label>
+    <p className="muted">A <b>private</b> repository. <a href={tokenPage} target="_blank" rel="noreferrer">Make its token on GitHub</a>: under <b>Repository access</b> choose only this one, press <b>Generate</b> and paste it below. It lasts a year.</p>
     <label>Token<input type="password" autoComplete="off" value={token} onChange={e => setToken(e.target.value)} required /></label>
     <div className="actions"><Button type="submit" variant="primary">Save</Button></div>
     <p role="status">{status}</p>

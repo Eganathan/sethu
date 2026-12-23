@@ -133,7 +133,7 @@ func TestSmriti(t *testing.T) {
 	do(422, "PUT", "/api/v1/smriti", owner, `{"repo":"me/memory","token":"test-token"}`)
 	gh.public = false
 	do(422, "PUT", "/api/v1/smriti", owner, `{"repo":"me/..","token":"test-token"}`)
-	do(204, "PUT", "/api/v1/smriti", owner, `{"repo":"me/memory","token":"test-token"}`)
+	do(204, "PUT", "/api/v1/smriti", owner, `{"repo":"https://github.com/me/memory.git","token":"test-token"}`)
 	do(403, "GET", "/api/v1/smriti/brief", projectKey, "")
 
 	// The owner's preference holds at once; an agent's waits, and replaces only when approved.
