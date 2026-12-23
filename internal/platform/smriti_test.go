@@ -253,6 +253,30 @@ func TestSmriti(t *testing.T) {
 		t.Fatal("issue left open")
 	}
 
+	// MCP: the same rules, told to the model.
+	rpc := func(key, body string) string { return do(200, "POST", "/api/v1/smriti/mcp", key, body) }
+	if got := rpc(agent, `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}`); !strings.Contains(got, "Call smriti_brief") || !strings.Contains(got, "2025-06-18") {
+		t.Fatalf("initialize: %s", got)
+	}
+	do(202, "POST", "/api/v1/smriti/mcp", agent, `{"jsonrpc":"2.0","method":"notifications/initialized"}`)
+	if got := rpc(agent, `{"jsonrpc":"2.0","id":2,"method":"tools/list"}`); !strings.Contains(got, "smriti_add") {
+		t.Fatalf("tools: %s", got)
+	}
+	call := func(key, name, args string) string {
+		return rpc(key, `{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"`+name+`","arguments":`+args+`}}`)
+	}
+	if got := call(agent, "smriti_add", `{"kind":"todo","text":"Over MCP"}`); !strings.Contains(got, `"isError":false`) {
+		t.Fatalf("add: %s", got)
+	}
+	if got := call(agent, "smriti_brief", `{}`); !strings.Contains(got, "Over MCP") {
+		t.Fatalf("brief: %s", got)
+	}
+	readOnly := newKey("looker", `["smriti.read"]`)
+	if got := call(readOnly, "smriti_add", `{"kind":"note","text":"no"}`); !strings.Contains(got, `"isError":true`) {
+		t.Fatalf("a read key wrote: %s", got)
+	}
+	do(403, "POST", "/api/v1/smriti/mcp", projectKey, `{"jsonrpc":"2.0","id":1,"method":"ping"}`)
+
 	// GitHub down: a write fails and says to try again.
 	gh.down = true
 	if !strings.Contains(do(502, "POST", "/api/v1/smriti/entries", agent, `{"kind":"note","text":"later"}`), `"retryable":true`) {

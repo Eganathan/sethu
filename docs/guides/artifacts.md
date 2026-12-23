@@ -74,6 +74,16 @@ password is refused. Notes and finished items leave the brief after 14 days
 and are deleted after 90; deleting a file does not remove it from the
 repository's history.
 
+**MCP.** An app that speaks the Model Context Protocol needs only the address
+and a key; it is told what the tools are and when to save. In Claude Code:
+
+```sh
+claude mcp add --transport http --scope user smriti \
+  https://your-server/api/v1/smriti/mcp --header "X-API-Key: $SMRITI_KEY"
+```
+
+This writes the key into Claude Code's settings file on that machine.
+
 **Answering from GitHub.** A preference waiting for your yes, and feedback,
 also open an issue. Comment to reply. Close as **completed** to say yes (or
 done), or as **not planned** to say no. Sethu picks it up the next time memory

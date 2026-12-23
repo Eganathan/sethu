@@ -52,6 +52,7 @@ func (p *Platform) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/announce", p.requireScope("announce.send", p.announce))
 	mux.HandleFunc("POST /api/v1/ai", p.requireScope("ai.use", p.ai))
 	mux.HandleFunc("POST /api/v1/ai/decide", p.requireScope("ai.use", p.decide))
+	mux.HandleFunc("POST /api/v1/smriti/mcp", p.requireScope("smriti.read", p.smritiMCP))
 	mux.HandleFunc("GET /api/v1/smriti/brief", p.inSmriti("smriti.read", p.smritiBrief))
 	mux.HandleFunc("GET /api/v1/smriti/entries", p.inSmriti("smriti.read", p.smritiSearch))
 	mux.HandleFunc("POST /api/v1/smriti/entries", p.inSmriti("smriti.write", p.smritiAdd))

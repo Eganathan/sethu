@@ -91,6 +91,7 @@ function UseWithAI({ onClose }) {
       <li>Give the agent the key as <code>SMRITI_KEY</code>, not inside a prompt.</li>
       <li>Paste these instructions where it reads them, such as <code>CLAUDE.md</code> or <code>AGENTS.md</code>.</li>
     </ol>
+    <p className="muted">An app with MCP needs no instructions: give it <code>{`${window.location.origin}/api/v1/smriti/mcp`}</code> and the key in the <code>X-API-Key</code> header.</p>
     <p role="status">{note}</p>
     <pre className="post">{text}</pre>
   </Dialog>
