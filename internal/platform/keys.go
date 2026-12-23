@@ -25,7 +25,7 @@ type keyView struct {
 
 // SethuScopes is what a key tied to no project may be given. Project data
 // stays with project keys.
-var SethuScopes = []string{"ai.use", "announce.send"}
+var SethuScopes = []string{"ai.use", "announce.send", "smriti.read", "smriti.write", "smriti.feedback"}
 
 // sethuKey tells a Sethu key from the owner's own rows, which share the table.
 func sethuKey(k store.APIKey) bool {

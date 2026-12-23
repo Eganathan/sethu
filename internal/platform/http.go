@@ -52,6 +52,13 @@ func (p *Platform) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/announce", p.requireScope("announce.send", p.announce))
 	mux.HandleFunc("POST /api/v1/ai", p.requireScope("ai.use", p.ai))
 	mux.HandleFunc("POST /api/v1/ai/decide", p.requireScope("ai.use", p.decide))
+	mux.HandleFunc("GET /api/v1/smriti/brief", p.inSmriti("smriti.read", p.smritiBrief))
+	mux.HandleFunc("GET /api/v1/smriti/entries", p.inSmriti("smriti.read", p.smritiSearch))
+	mux.HandleFunc("POST /api/v1/smriti/entries", p.inSmriti("smriti.write", p.smritiAdd))
+	mux.HandleFunc("PATCH /api/v1/smriti/entries/{id}", p.inSmriti("smriti.write", p.smritiChange))
+	mux.HandleFunc("PUT /api/v1/smriti/projects/{name}", p.inSmriti("smriti.write", p.smritiProject))
+	mux.HandleFunc("DELETE /api/v1/smriti/entries/{id}", p.inSmriti(auth.OwnerScope, p.smritiDelete))
+	mux.HandleFunc("GET /api/v1/smriti/export", p.inSmriti(auth.OwnerScope, p.smritiExport))
 	mux.HandleFunc("GET /api/v1/projects/{name}/docs", p.projectDocs)
 	mux.HandleFunc("GET /api/v1/openapi.json", p.openAPI)
 
@@ -76,6 +83,9 @@ func (p *Platform) Handler() http.Handler {
 
 func (p *Platform) ownerRoutes(mux *http.ServeMux) {
 	for pattern, handler := range map[string]http.HandlerFunc{
+		"GET /api/v1/smriti":                                               p.smritiState,
+		"PUT /api/v1/smriti":                                               p.connectSmriti,
+		"DELETE /api/v1/smriti":                                            p.removeSmriti,
 		"GET /api/v1/announce/templates":                                   p.postTemplates,
 		"POST /api/v1/announce/templates":                                  p.savePostTemplate,
 		"DELETE /api/v1/announce/templates":                                p.deletePostTemplate,

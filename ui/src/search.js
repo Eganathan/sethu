@@ -10,6 +10,7 @@ export const places = [
   ['#/connections/signin', 'Sign-in for your sites', 'firebase login auth users allowed websites cors origin'],
   ['#/artifacts', 'Artifacts', 'extensions add-ons extras install'],
   ['#/artifacts/announce', 'Announcements', 'post announce broadcast channel subscribers publish release'],
+  ['#/artifacts/smriti', 'Smriti', 'memory preferences goals to-do feedback notes remember agents'],
   ['#/artifacts/signin-code', 'Sign-in code', '2fa two factor totp otp verification login security telegram'],
   ['#/health', 'Health', 'status memory cpu disk traffic usage version'],
   ['#/settings', 'Settings', 'preferences configuration'],

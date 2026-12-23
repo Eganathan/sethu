@@ -97,6 +97,9 @@ func main() {
 	if base := os.Getenv("SETHU_TELEGRAM_API"); base != "" {
 		p.TelegramAPI = base // for testing against a stand-in
 	}
+	if base := os.Getenv("SETHU_GITHUB_API"); base != "" {
+		p.GitHubAPI = base // the same
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	workersDone := make(chan struct{})

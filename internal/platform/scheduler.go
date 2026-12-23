@@ -83,6 +83,7 @@ func nextCleanup(from time.Time) time.Time {
 // writes down the traffic counted so far.
 func (p *Platform) maintain(ctx context.Context) {
 	p.scheduledBackup(ctx)
+	p.smritiSweep(ctx)
 	items, err := p.Store.DeleteExpired()
 	if err != nil {
 		p.Log.Error("cleanup items", "err", err)

@@ -21,6 +21,7 @@ import (
 	"github.com/Eganathan/sethu/internal/config"
 	"github.com/Eganathan/sethu/internal/definitions"
 	"github.com/Eganathan/sethu/internal/projects"
+	"github.com/Eganathan/sethu/internal/smriti"
 	"github.com/Eganathan/sethu/internal/store"
 )
 
@@ -77,6 +78,8 @@ type Platform struct {
 	commands      commandState
 	codes         signInCodes
 	announcing    sync.Mutex
+	GitHubAPI     string // tests point it elsewhere
+	smriti        smriti.Files
 
 	failures rateWindow // wrong keys in the current minute
 	meter    meter
@@ -102,7 +105,8 @@ type rateWindow struct {
 func New(cfg config.Config, st *store.Store, prj *projects.Store, defs *definitions.Store) *Platform {
 	p := &Platform{Cfg: cfg, Store: st, Projects: prj, Defs: defs, Log: slog.Default(),
 		Client: &http.Client{Timeout: 10 * time.Second}, Quota: StoreQuotaBytes, TelegramAPI: "https://api.telegram.org", GeminiAPI: "https://generativelanguage.googleapis.com", ScriptTimeout: ScriptTimeout,
-		started: time.Now(), wake: make(chan struct{}, 1),
+		GitHubAPI: "https://api.github.com",
+		started:   time.Now(), wake: make(chan struct{}, 1),
 		alerts: alerts{sent: map[string]time.Time{}, skipped: map[string]int{}, failing: map[string]bool{}}}
 	p.Resolver = auth.Resolver{Store: st, Identities: cfg.Identities}
 	p.NewVerifier = func(id string) auth.Verifier { return &auth.FirebaseVerifier{ProjectID: id} }

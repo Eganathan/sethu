@@ -46,11 +46,12 @@ type file struct {
 	AlertsOff       bool     `json:"alerts_off,omitempty"`
 	// TrustProxy takes the caller's address from the proxy's X-Forwarded-For.
 	TrustProxy bool     `json:"trust_proxy,omitempty"`
-	Blocked    []string `json:"blocked,omitempty"`    // addresses and ranges refused
-	Timezone   string   `json:"timezone,omitempty"`   // for new schedules and messages
-	APIDomain  string   `json:"api_domain,omitempty"` // serves short data addresses only
-	AIModel    string   `json:"ai_model,omitempty"`   // "" uses the built-in one
-	AIPerDay   int      `json:"ai_per_day,omitempty"` // 0 uses the built-in limit
+	Blocked    []string `json:"blocked,omitempty"`     // addresses and ranges refused
+	Timezone   string   `json:"timezone,omitempty"`    // for new schedules and messages
+	APIDomain  string   `json:"api_domain,omitempty"`  // serves short data addresses only
+	AIModel    string   `json:"ai_model,omitempty"`    // "" uses the built-in one
+	AIPerDay   int      `json:"ai_per_day,omitempty"`  // 0 uses the built-in limit
+	SmritiRepo string   `json:"smriti_repo,omitempty"` // where memory is kept
 }
 
 type Store struct {
@@ -312,6 +313,7 @@ type Settings struct {
 	APIDomain       string   `json:"api_domain"`
 	AIModel         string   `json:"ai_model"`
 	AIPerDay        int      `json:"ai_per_day"`
+	SmritiRepo      string   `json:"smriti_repo"`
 }
 
 func (s *Store) Settings() Settings {
@@ -321,7 +323,7 @@ func (s *Store) Settings() Settings {
 		AllowedSites: append([]string{}, s.data.AllowedSites...), StoreMB: s.data.StoreMB, RatePerMinute: s.data.RatePerMinute,
 		TelegramChat: s.data.TelegramChat, TelegramUser: s.data.TelegramUser, AnnounceChannel: s.data.AnnounceChannel, BackupEvery: s.data.BackupEvery, AlertsOff: s.data.AlertsOff, TrustProxy: s.data.TrustProxy,
 		Blocked: append([]string{}, s.data.Blocked...), Timezone: s.data.Timezone, APIDomain: s.data.APIDomain,
-		AIModel: s.data.AIModel, AIPerDay: s.data.AIPerDay}
+		AIModel: s.data.AIModel, AIPerDay: s.data.AIPerDay, SmritiRepo: s.data.SmritiRepo}
 }
 
 var (
@@ -397,6 +399,7 @@ func (s *Store) SetSettings(in Settings) error {
 	next.TelegramUser, next.APIDomain = in.TelegramUser, in.APIDomain
 	next.AnnounceChannel = in.AnnounceChannel
 	next.AIModel, next.AIPerDay = in.AIModel, in.AIPerDay
+	next.SmritiRepo = in.SmritiRepo
 	return s.save(next)
 }
 

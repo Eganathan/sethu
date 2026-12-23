@@ -42,7 +42,7 @@ export default function Settings({ failed }) {
     <section className="card" aria-label="Sethu keys">
       <h2>Sethu keys</h2>
       <KeyList base="/keys" failed={failed} initial={['ai.use']}
-        choices={[['ai.use', 'Ask the AI model (costs you money)'], ['announce.send', 'Post announcements to your channel']]}
+        choices={[['ai.use', 'Ask the AI model (costs you money)'], ['announce.send', 'Post announcements to your channel'], ['smriti.read', 'Read Smriti: preferences, goals, to-dos, notes'], ['smriti.write', 'Add to Smriti'], ['smriti.feedback', 'Read your feedback in Smriti']]}
         about={<>For your agents and tools: the AI model and announcements. Project data needs a project’s own key. <a href="https://raw.githubusercontent.com/Eganathan/sethu/master/docs/openapi.json" target="_blank" rel="noreferrer">API description</a></>} />
     </section>
     <Server failed={failed} />

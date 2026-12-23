@@ -6,7 +6,7 @@ import { mkdirSync, copyFileSync } from 'node:fs'
 
 // make e2e builds the program and UI, then runs this in a scratch folder.
 // It needs Node 22 or later and Chrome (set CHROME to its path if elsewhere).
-// It uses ports 38401, 38403, 38455 and 38460 on this machine only.
+// It uses ports 38401, 38403, 38455, 38460 and 38461 on this machine only.
 const dir = process.env.E2E_DIR.replace(/\/?$/, '/')
 const chromePath = process.env.CHROME || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome')
 writeFileSync(dir + 'config.json', JSON.stringify({
@@ -31,7 +31,23 @@ const bot = http.createServer((req, res) => {
     res.end('{"ok":true}')
   })
 }).listen(38460, '127.0.0.1')
-const server = spawn(dir + 'sethu', ['-config', 'config.json'], { cwd: dir, env: { ...process.env, SETHU_SCRIPT_EDITING: '1', SETHU_GITHUB_SECRET: 'e2e-secret', SETHU_TELEGRAM_API: 'http://127.0.0.1:38460' }, stdio: 'ignore' })
+// A stand-in for one private GitHub repository.
+const files = {}
+const github = http.createServer((req, res) => {
+  const chunks = []
+  req.on('data', c => chunks.push(c))
+  req.on('end', () => {
+    const reply = (status, body) => { res.statusCode = status; res.end(JSON.stringify(body)) }
+    if (req.url === '/repos/me/memory') return reply(200, { private: true, permissions: { push: true } })
+    const name = req.url.split('/contents/')[1]
+    if (req.method === 'GET') return files[name] ? reply(200, files[name]) : reply(404, {})
+    const { content, sha } = JSON.parse(Buffer.concat(chunks))
+    if (sha !== files[name]?.sha) return reply(409, {})
+    files[name] = { content, sha: String(Number(sha || 0) + 1) }
+    reply(200, { content: { sha: files[name].sha } })
+  })
+}).listen(38461, '127.0.0.1')
+const server = spawn(dir + 'sethu', ['-config', 'config.json'], { cwd: dir, env: { ...process.env, SETHU_SCRIPT_EDITING: '1', SETHU_GITHUB_SECRET: 'e2e-secret', SETHU_TELEGRAM_API: 'http://127.0.0.1:38460', SETHU_GITHUB_API: 'http://127.0.0.1:38461' }, stdio: 'ignore' })
 const chrome = spawn(chromePath,
   ['--headless=new', '--disable-gpu', '--no-proxy-server', '--remote-debugging-port=38455', `--user-data-dir=${dir}chrome`, 'about:blank'], { stdio: 'ignore' })
 const sleep = ms => new Promise(r => setTimeout(r, ms))
@@ -270,6 +286,12 @@ try {
   await click('Post'); await see('Post to @sethu_news?'); await click('Post'); await see('Posted.'); await see('owner'); await shot('20-announce')
   expect('announced', messages.at(-1), 'Sethu has a new version'); step('artifacts: a post reaches the channel')
   await click('Remove'); await see('Remove announcements?'); await click('Remove'); await see('The channel is'); await gone('Sethu has a new version'); step('artifacts: removing deletes what it stored')
+  await js(`location.hash='#/artifacts/smriti'`); await see('fine-grained token'); await fill('Repository', 'me/memory'); await fill('Token', 'test-token'); await click('Save'); await see('Nothing remembered yet.')
+  await js(`(()=>{const e=document.querySelector('textarea');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(e,'Keep screens lean');e.dispatchEvent(new Event('input',{bubbles:true}))})()`)
+  await click('Add'); await see('Preferences'); await see('Keep screens lean'); await shot('21-smriti')
+  expect('kept on GitHub', Buffer.from(files['preferences.json'].content, 'base64').toString().includes('Keep screens lean'), true)
+  await click('Delete Keep screens lean'); await see('Delete this entry?'); await click('Delete'); await see('Nothing remembered yet.'); step('artifacts: Smriti keeps and deletes a preference')
+  await click('Remove Smriti'); await see('Remove Smriti?'); await click('Remove'); await see('fine-grained token')
   const codeSent = () => messages.at(-1).match(/code: (\d{6})/)[1]
   await js(`location.hash='#/connections/telegram'`); await see('Default chat'); await edit('Your bot'); await fill('Default chat', '424242'); await click('Save'); await saved()
   await js(`location.hash='#/artifacts/signin-code'`); await click('Send me a code'); await see('Code from Telegram'); await fill('Code from Telegram', codeSent()); await click('Turn on'); await see('Signing in needs your owner key'); await shot('21-signin-code')
@@ -281,5 +303,5 @@ try {
   console.log('FAIL ' + failure.message); process.exitCode = 1; await shot?.('fail')
 } finally {
   console.log(problems.length ? 'BROWSER LOG:\n' + problems.join('\n') : 'no browser errors')
-  server.kill(); chrome.kill(); bot.close()
+  server.kill(); chrome.kill(); bot.close(); github.close()
 }

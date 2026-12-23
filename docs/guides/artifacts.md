@@ -1,7 +1,8 @@
 # Artifacts: announcements and a sign-in code
 
 Artifacts are extras that stay off until you add them, under **Artifacts**.
-Both use the bot token saved under **Connections**, **Telegram**.
+Announcements and the sign-in code use the bot token saved under
+**Connections**, **Telegram**.
 
 ## Announcements
 
@@ -37,6 +38,42 @@ Anyone holding such a key can post to your channel: give it only where needed.
 
 **Remove** (the bin icon) deletes the channel, your templates and the last post from the
 server. Messages already in Telegram stay, and so do older backups.
+
+## Smriti
+
+What your agents should remember about you, kept as files in a **private**
+GitHub repository of yours. Sethu is only the way in.
+
+1. On GitHub, make a private repository with a README.
+2. Make a fine-grained token for that repository only, with **Contents: Read
+   and write**.
+3. Under **Artifacts**, **Smriti**, enter both and press **Save**.
+
+For each agent, make a key under **Settings**, **Sethu keys**, that may read
+Smriti, add to it, or both. Reading your feedback is a separate permission.
+
+```sh
+curl https://your-server/api/v1/smriti/brief -H "X-API-Key: $SETHU_KEY"
+
+curl -X POST https://your-server/api/v1/smriti/entries \
+  -H "X-API-Key: $SETHU_KEY" -H "Content-Type: application/json" \
+  -d '{"kind": "preference", "text": "Keep UIs lean", "said": "keep it lean"}'
+```
+
+| Call | Does |
+|---|---|
+| `GET /api/v1/smriti/brief?project=` | What an agent reads first |
+| `GET /api/v1/smriti/entries?kind=&q=` | Search |
+| `POST /api/v1/smriti/entries` | Add: `kind` is preference, goal, todo, feedback or note |
+| `PATCH /api/v1/smriti/entries/{id}` | `{"state": "done"}` closes a goal or to-do |
+| `PUT /api/v1/smriti/projects/{name}` | A project's summary, up to 600 characters |
+
+A preference an agent adds waits for your yes. Text that looks like a key or
+password is refused. Notes and finished items leave the brief after 14 days
+and are deleted after 90; deleting a file does not remove it from the
+repository's history.
+
+**Remove** forgets the repository and token. Your files stay on GitHub.
 
 ## Sign-in code
 

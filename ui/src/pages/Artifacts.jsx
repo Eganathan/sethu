@@ -1,10 +1,12 @@
 import useLoad from '../components/useLoad.js'
 import Announcements from './artifacts/Announcements.jsx'
 import SignInCode from './artifacts/SignInCode.jsx'
+import Smriti from './artifacts/Smriti.jsx'
 
 // Extras that are off, and out of the way, until you add them.
 const artifacts = [
   ['announce', 'Announcements', 'Post to your Telegram channel, from here or from your agents.', s => s.settings.announce_channel !== '', Announcements],
+  ['smriti', 'Smriti', 'What your agents should remember about you, kept in your own repository.', s => Boolean(s.settings.smriti_repo), Smriti],
   ['signin-code', 'Sign-in code', 'Signing in also needs a code your bot sends you.', s => s.two_factor, SignInCode],
 ]
 
