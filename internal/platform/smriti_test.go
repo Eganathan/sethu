@@ -146,6 +146,9 @@ func TestSmriti(t *testing.T) {
 	if !strings.Contains(brief, "Use tabs") || strings.Contains(brief, "Use spaces") || !strings.Contains(brief, `"waiting_for_owner":1`) {
 		t.Fatalf("brief before: %s", brief)
 	}
+	if !strings.Contains(brief, "Search first") {
+		t.Fatalf("no advice on saving: %s", brief)
+	}
 	do(403, "PATCH", "/api/v1/smriti/entries/"+proposal.ID, agent, `{"state":"active"}`)
 	do(403, "PATCH", "/api/v1/smriti/entries/"+old.ID, agent, `{"state":"done"}`)
 	do(204, "PATCH", "/api/v1/smriti/entries/"+proposal.ID, owner, `{"state":"active"}`)
