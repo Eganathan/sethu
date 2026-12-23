@@ -1,4 +1,4 @@
-# Artifacts: announcements and a sign-in code
+# Artifacts: announcements, Smriti and a sign-in code
 
 Artifacts are extras that stay off until you add them, under **Artifacts**.
 Announcements and the sign-in code use the bot token saved under

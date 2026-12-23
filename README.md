@@ -7,7 +7,7 @@ your projects:
 - **A JSON store** with optional expiry.
 - **Webhooks and cron jobs:** recorded, retried, replayable.
 - **Telegram messages**, including alerts when something fails.
-- **Artifacts** you add when wanted: announcements to a channel, and a sign-in code.
+- **Artifacts** you add when wanted: announcements to a channel, a sign-in code, and Smriti, a memory your AI agents share, kept in your own private GitHub repository.
 - **A web UI** to set all of it up.
 
 **[sethu.eknath.dev](https://sethu.eknath.dev/)**: what it does and the

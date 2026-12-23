@@ -24,6 +24,16 @@ func TestArtifactsSurviveARestore(t *testing.T) {
 	_, hash := auth.NewAPIKey()
 	_ = p.Store.CreateKey(store.APIKey{Name: auth.TwoFactorName, KeyHash: hash, Addresses: "424242"})
 
+	// Smriti: the repository, its token and an agent's key.
+	s := p.Defs.Settings()
+	s.SmritiRepo = "me/memory"
+	if err := p.Defs.SetSettings(s); err != nil {
+		t.Fatal(err)
+	}
+	_ = p.Defs.SetNamedSecret(smritiToken, "test-token")
+	_, agentHash := auth.NewAPIKey()
+	_ = p.Store.CreateKey(store.APIKey{Name: "agent", Scopes: "smriti.read", KeyHash: agentHash})
+
 	var out bytes.Buffer
 	if err := p.writeBackup(&out); err != nil {
 		t.Fatal(err)
@@ -49,5 +59,9 @@ func TestArtifactsSurviveARestore(t *testing.T) {
 	on, _ := st.LiveKeys(auth.TwoFactorName, "")
 	if defs.Settings().AnnounceChannel != "@my_channel" || defs.Secret(telegramToken) == "" || len(templates) != 1 || len(posts) != 1 || on != 1 {
 		t.Fatalf("lost: %q %v %v %d", defs.Settings().AnnounceChannel, templates, posts, on)
+	}
+	agents, _ := st.LiveKeys("agent", "")
+	if defs.Settings().SmritiRepo != "me/memory" || defs.Secret(smritiToken) != "test-token" || agents != 1 {
+		t.Fatalf("Smriti lost: %q %d", defs.Settings().SmritiRepo, agents)
 	}
 }
