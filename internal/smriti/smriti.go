@@ -29,8 +29,16 @@ type Entry struct {
 	CheckAfter string    `json:"check_after,omitempty"`
 	Project    string    `json:"project,omitempty"`
 	Keep       bool      `json:"keep,omitempty"`
+	Issue      int       `json:"issue,omitempty"`
+	Replies    []Reply   `json:"replies,omitempty"`
 	Created    time.Time `json:"created_at"`
 	Updated    time.Time `json:"updated_at"`
+}
+
+// Reply is what the owner said back.
+type Reply struct {
+	Text string    `json:"text"`
+	At   time.Time `json:"at"`
 }
 
 // Summary is where one project stands.

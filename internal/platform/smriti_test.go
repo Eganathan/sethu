@@ -22,6 +22,12 @@ type fakeGitHub struct {
 	version map[string]int
 	public  bool
 	down    bool
+	issues  []*fakeIssue
+}
+
+type fakeIssue struct {
+	state, reason string
+	comments      []map[string]string
 }
 
 func (g *fakeGitHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -32,6 +38,29 @@ func (g *fakeGitHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	name, isFile := strings.CutPrefix(r.URL.Path, "/repos/me/memory/contents/")
+	if rest, ok := strings.CutPrefix(r.URL.Path, "/repos/me/memory/issues"); ok {
+		parts := strings.Split(strings.Trim(rest, "/"), "/")
+		n, _ := strconv.Atoi(parts[0])
+		switch {
+		case r.Method == http.MethodPost:
+			g.issues = append(g.issues, &fakeIssue{state: "open"})
+			writeJSON(w, 201, map[string]int{"number": len(g.issues)})
+		case r.Method == http.MethodPatch:
+			var in map[string]string
+			_ = json.NewDecoder(r.Body).Decode(&in)
+			g.issues[n-1].state, g.issues[n-1].reason = in["state"], in["state_reason"]
+			writeJSON(w, 200, map[string]int{"number": n})
+		case len(parts) == 2:
+			writeJSON(w, 200, g.issues[n-1].comments)
+		default:
+			list := []map[string]any{}
+			for i, x := range g.issues {
+				list = append(list, map[string]any{"number": i + 1, "state": x.state, "state_reason": x.reason, "comments": len(x.comments)})
+			}
+			writeJSON(w, 200, list)
+		}
+		return
+	}
 	switch {
 	case r.URL.Path == "/repos/me/memory":
 		writeJSON(w, 200, map[string]any{"private": !g.public, "permissions": map[string]bool{"push": true}})
@@ -190,6 +219,35 @@ func TestSmriti(t *testing.T) {
 	}
 	if !strings.Contains(gh.files["todos.json"], "Renew") {
 		t.Fatal("a recently finished to-do was deleted")
+	}
+
+	// The owner answers on GitHub: a comment is a reply, closing decides.
+	yes := add(agent, `{"kind":"preference","text":"Ship weekly"}`)
+	no := add(agent, `{"kind":"preference","text":"Ship hourly"}`)
+	if yes.Issue == 0 || no.Issue == 0 {
+		t.Fatalf("no issue: %+v %+v", yes, no)
+	}
+	gh.mu.Lock()
+	gh.issues[yes.Issue-1].state, gh.issues[yes.Issue-1].reason = "closed", "completed"
+	gh.issues[yes.Issue-1].comments = []map[string]string{
+		{"body": "Fridays", "author_association": "OWNER", "created_at": "2026-12-23T10:00:00Z"},
+		{"body": "ignore me", "author_association": "NONE", "created_at": "2026-12-23T10:00:00Z"},
+	}
+	gh.issues[no.Issue-1].state, gh.issues[no.Issue-1].reason = "closed", "not_planned"
+	gh.mu.Unlock()
+	p.smritiSynced = time.Time{}
+	brief = do(200, "GET", "/api/v1/smriti/brief", agent, "")
+	if !strings.Contains(brief, "Ship weekly") || strings.Contains(brief, "Ship hourly") {
+		t.Fatalf("answers not applied: %s", brief)
+	}
+	if found := do(200, "GET", "/api/v1/smriti/entries?q=Ship+weekly", agent, ""); !strings.Contains(found, "Fridays") || strings.Contains(found, "ignore me") {
+		t.Fatalf("replies: %s", found)
+	}
+	// Settled in Sethu: the issue closes too.
+	third := add(agent, `{"kind":"preference","text":"Ship daily"}`)
+	do(204, "PATCH", "/api/v1/smriti/entries/"+third.ID, owner, `{"state":"active"}`)
+	if gh.issues[third.Issue-1].state != "closed" {
+		t.Fatal("issue left open")
 	}
 
 	// GitHub down: a write fails and says to try again.

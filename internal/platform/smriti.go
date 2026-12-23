@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -104,6 +105,7 @@ func olderThan(t time.Time, days int) bool { return time.Since(t) > time.Duratio
 
 // smritiBrief is what an agent reads first: what holds now, kept short.
 func (p *Platform) smritiBrief(w http.ResponseWriter, r *http.Request, repo smriti.Repo) {
+	p.smritiSync(r.Context(), repo)
 	entries, err := p.readEntries(r.Context(), repo, []string{"preference", "goal", "todo", "note"})
 	if err != nil {
 		p.smritiFailed(w, r, err)
@@ -185,6 +187,7 @@ func (p *Platform) smritiSearch(w http.ResponseWriter, r *http.Request, repo smr
 	if !feedback {
 		kinds = slices.DeleteFunc(slices.Clone(kinds), func(k string) bool { return k == "feedback" })
 	}
+	p.smritiSync(r.Context(), repo)
 	entries, err := p.readEntries(r.Context(), repo, kinds)
 	if err != nil {
 		p.smritiFailed(w, r, err)
@@ -272,7 +275,11 @@ func (p *Platform) smritiAdd(w http.ResponseWriter, r *http.Request, repo smriti
 	}
 	// Nothing remembered is sent to Telegram, only that something waits.
 	if !owner && (e.State == "proposed" || e.Kind == "feedback") {
-		if err := p.sendMessage(r.Context(), "", "Smriti: a "+e.Kind+" from "+by+" waits for you."); err != nil && !errors.Is(err, errNoTelegram) {
+		notice := "Smriti: a " + e.Kind + " from " + by + " waits for you."
+		if e.Issue = p.smritiAsk(r.Context(), repo, e); e.Issue > 0 {
+			notice += "\nhttps://github.com/" + repo.Name + "/issues/" + strconv.Itoa(e.Issue)
+		}
+		if err := p.sendMessage(r.Context(), "", notice); err != nil && !errors.Is(err, errNoTelegram) {
 			p.Log.Warn("smriti notice", "err", err)
 		}
 	}
@@ -322,6 +329,7 @@ func (p *Platform) smritiChange(w http.ResponseWriter, r *http.Request, repo smr
 		return
 	}
 	_, owner, _ := caller(r)
+	settled := 0
 	err := p.smritiEdit(r.Context(), repo, r.PathValue("id"), "change", func(list []smriti.Entry, i int) ([]smriti.Entry, error) {
 		e := &list[i]
 		// An agent may only close a goal or a to-do.
@@ -333,12 +341,11 @@ func (p *Platform) smritiChange(w http.ResponseWriter, r *http.Request, repo smr
 			e.Keep = *in.Keep
 		}
 		if in.State != "" {
+			if unsettled(*e) && (in.State == "done" || e.State == "proposed") {
+				settled = e.Issue
+			}
 			if e.State == "proposed" && in.State == "active" {
-				for j := range list {
-					if list[j].ID == e.Replaces {
-						list[j].State, list[j].Updated = "replaced", now
-					}
-				}
+				approve(list, i, now)
 			}
 			e.State = in.State
 		}
@@ -353,16 +360,26 @@ func (p *Platform) smritiChange(w http.ResponseWriter, r *http.Request, repo smr
 		p.smritiFailed(w, r, err)
 		return
 	}
+	if settled > 0 {
+		p.smritiSettled(r.Context(), repo, settled, "completed")
+	}
 	w.WriteHeader(204)
 }
 
 func (p *Platform) smritiDelete(w http.ResponseWriter, r *http.Request, repo smriti.Repo) {
+	open := 0
 	err := p.smritiEdit(r.Context(), repo, r.PathValue("id"), "delete", func(list []smriti.Entry, i int) ([]smriti.Entry, error) {
+		if unsettled(list[i]) {
+			open = list[i].Issue
+		}
 		return slices.Delete(list, i, i+1), nil
 	})
 	if err != nil {
 		p.smritiFailed(w, r, err)
 		return
+	}
+	if open > 0 {
+		p.smritiSettled(r.Context(), repo, open, "not_planned")
 	}
 	w.WriteHeader(204)
 }

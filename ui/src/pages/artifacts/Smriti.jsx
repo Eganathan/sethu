@@ -18,7 +18,7 @@ export default function Smriti({ system, failed, reload }) {
       actions={<IconButton icon="trash" danger label="Remove" of="Smriti" onClick={() => setRemoving(true)} />}>
       {done => <Connect repo={repo} failed={failed} reload={reload} done={done} />}
     </Saved>
-    {repo && <Memory key={repo} failed={failed} />}
+    {repo && <Memory key={repo} repo={repo} failed={failed} />}
     {removing && <Confirm title="Remove Smriti?" label="Remove" failed={failed} onCancel={() => setRemoving(false)} onConfirm={async () => {
       await api('/smriti', { method: 'DELETE' })
       setRemoving(false)
@@ -47,7 +47,7 @@ function Connect({ repo, failed, reload, done }) {
   return <form onSubmit={connect}>
     <ol className="steps">
       <li>On GitHub, make a <b>private</b> repository with a README.</li>
-      <li>Under Settings, Developer settings, make a fine-grained token for <b>that repository only</b>, with <b>Contents: Read and write</b>.</li>
+      <li>Under Settings, Developer settings, make a fine-grained token for <b>that repository only</b>, with <b>Contents</b> and <b>Issues</b> set to <b>Read and write</b>.</li>
       <li>Enter both here and press <b>Save</b>.</li>
     </ol>
     <label>Repository<input value={name} onChange={e => setName(e.target.value)} placeholder="owner/name" required /></label>
@@ -57,7 +57,7 @@ function Connect({ repo, failed, reload, done }) {
   </form>
 }
 
-function Memory({ failed }) {
+function Memory({ repo, failed }) {
   const { data: entries, error, reload } = useLoad('/smriti/entries', failed)
   const [kind, setKind] = useState('preference')
   const [text, setText] = useState('')
@@ -91,8 +91,10 @@ function Memory({ failed }) {
   const row = entry => <li key={entry.id}>
     <div className="card">
       <span className="post">{entry.text}</span>
+      {entry.replies?.map(reply => <span className="post muted" key={reply.at + reply.text}>You: {reply.text}</span>)}
       <small className="muted">{[entry.by, entry.project, entry.state !== 'active' && entry.state, new Date(entry.created_at).toLocaleDateString()].filter(Boolean).join(' · ')}</small>
       <div className="actions">
+        {entry.issue > 0 && <IconButton icon="link" label="Open on GitHub" of={entry.text} href={`https://github.com/${repo}/issues/${entry.issue}`} />}
         {entry.state === 'proposed' && <IconButton icon="check" label="Approve" of={entry.text} onClick={() => change(entry, { state: 'active' })} />}
         {entry.state === 'active' && ['goal', 'todo', 'feedback'].includes(entry.kind) && <IconButton icon="check" label="Done" of={entry.text} onClick={() => change(entry, { state: 'done' })} />}
         {entry.kind === 'note' && entry.state === 'active' && !entry.keep && <Button variant="text" onClick={() => change(entry, { keep: true })}>Keep</Button>}

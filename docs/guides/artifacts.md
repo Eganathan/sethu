@@ -45,8 +45,8 @@ What your agents should remember about you, kept as files in a **private**
 GitHub repository of yours. Sethu is only the way in.
 
 1. On GitHub, make a private repository with a README.
-2. Make a fine-grained token for that repository only, with **Contents: Read
-   and write**.
+2. Make a fine-grained token for that repository only, with **Contents** and
+   **Issues** set to **Read and write**. Without Issues you answer in Sethu only.
 3. Under **Artifacts**, **Smriti**, enter both and press **Save**.
 
 For each agent, make a key under **Settings**, **Sethu keys**, that may read
@@ -72,6 +72,13 @@ A preference an agent adds waits for your yes. Text that looks like a key or
 password is refused. Notes and finished items leave the brief after 14 days
 and are deleted after 90; deleting a file does not remove it from the
 repository's history.
+
+**Answering from GitHub.** A preference waiting for your yes, and feedback,
+also open an issue. Comment to reply. Close as **completed** to say yes (or
+done), or as **not planned** to say no. Sethu picks it up the next time memory
+is read. Anyone who can act as your GitHub account can answer this way. GitHub
+does not notify you of issues made with your own token; the Telegram notice
+carries the link. Deleting an entry closes its issue but does not erase it.
 
 **Remove** forgets the repository and token. Your files stay on GitHub.
 

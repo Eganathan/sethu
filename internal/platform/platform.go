@@ -80,6 +80,8 @@ type Platform struct {
 	announcing    sync.Mutex
 	GitHubAPI     string // tests point it elsewhere
 	smriti        smriti.Files
+	smritiSyncing sync.Mutex
+	smritiSynced  time.Time // under smritiSyncing
 
 	failures rateWindow // wrong keys in the current minute
 	meter    meter
