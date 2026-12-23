@@ -286,7 +286,7 @@ try {
   await click('Post'); await see('Post to @sethu_news?'); await click('Post'); await see('Posted.'); await see('owner'); await shot('20-announce')
   expect('announced', messages.at(-1), 'Sethu has a new version'); step('artifacts: a post reaches the channel')
   await click('Remove'); await see('Remove announcements?'); await click('Remove'); await see('The channel is'); await gone('Sethu has a new version'); step('artifacts: removing deletes what it stored')
-  await js(`location.hash='#/artifacts/smriti'`); await see('Make its token on GitHub'); await fill('Repository address', 'https://github.com/me/memory'); await fill('Token', 'test-token'); await click('Save'); await see('Nothing remembered yet.')
+  await js(`location.hash='#/artifacts/smriti'`); await see('Make its token on GitHub'); await fill('Repository address', 'https://github.com/me/memory'); await fill('Token', 'test-token'); await click('Save'); await see('Nothing remembered yet.'); await see('Use with AI'); await click('Read them'); await see('/api/v1/smriti/brief')
   await js(`(()=>{const e=document.querySelector('textarea');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(e,'Keep screens lean');e.dispatchEvent(new Event('input',{bubbles:true}))})()`)
   await click('Add'); await see('Preferences'); await see('Keep screens lean'); await shot('21-smriti')
   expect('kept on GitHub', Buffer.from(files['preferences.json'].content, 'base64').toString().includes('Keep screens lean'), true)
