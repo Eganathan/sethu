@@ -654,6 +654,290 @@
           }
         ]
       }
+    },
+    "/api/v1/smriti/brief": {
+      "get": {
+        "summary": "Smriti: what an agent reads first",
+        "description": "Key permission: smriti.read.",
+        "responses": {
+          "200": {
+            "description": "Done"
+          },
+          "401": {
+            "description": "Key wrong or revoked"
+          },
+          "403": {
+            "description": "Permission missing"
+          },
+          "409": {
+            "description": "No repository connected"
+          },
+          "502": {
+            "description": "GitHub did not answer; nothing was saved"
+          }
+        },
+        "parameters": [
+          {
+            "name": "project",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this project and what applies everywhere"
+          }
+        ]
+      }
+    },
+    "/api/v1/smriti/entries": {
+      "get": {
+        "summary": "Smriti: search (feedback also needs smriti.feedback)",
+        "description": "Key permission: smriti.read.",
+        "responses": {
+          "200": {
+            "description": "Done"
+          },
+          "401": {
+            "description": "Key wrong or revoked"
+          },
+          "403": {
+            "description": "Permission missing"
+          },
+          "409": {
+            "description": "No repository connected"
+          },
+          "502": {
+            "description": "GitHub did not answer; nothing was saved"
+          }
+        },
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Words to look for"
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "One kind"
+          }
+        ]
+      },
+      "post": {
+        "summary": "Smriti: remember something",
+        "description": "Key permission: smriti.write.",
+        "responses": {
+          "201": {
+            "description": "Done"
+          },
+          "401": {
+            "description": "Key wrong or revoked"
+          },
+          "403": {
+            "description": "Permission missing"
+          },
+          "409": {
+            "description": "No repository connected"
+          },
+          "502": {
+            "description": "GitHub did not answer; nothing was saved"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "preference",
+                      "goal",
+                      "todo",
+                      "feedback",
+                      "note"
+                    ]
+                  },
+                  "text": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "said": {
+                    "type": "string"
+                  },
+                  "basis": {
+                    "type": "string",
+                    "enum": [
+                      "said",
+                      "seen",
+                      "guessed"
+                    ]
+                  },
+                  "replaces": {
+                    "type": "string"
+                  },
+                  "check_after": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "project": {
+                    "type": "string"
+                  },
+                  "keep": {
+                    "type": "boolean"
+                  },
+                  "summarises": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "kind",
+                  "text"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/smriti/entries/{id}": {
+      "patch": {
+        "summary": "Smriti: close a goal or to-do",
+        "description": "Key permission: smriti.write.",
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "401": {
+            "description": "Key wrong or revoked"
+          },
+          "403": {
+            "description": "Permission missing"
+          },
+          "409": {
+            "description": "No repository connected"
+          },
+          "502": {
+            "description": "GitHub did not answer; nothing was saved"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "done"
+                    ]
+                  }
+                },
+                "required": [
+                  "state"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/smriti/projects/{name}": {
+      "put": {
+        "summary": "Smriti: a project's summary",
+        "description": "Key permission: smriti.write.",
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "401": {
+            "description": "Key wrong or revoked"
+          },
+          "403": {
+            "description": "Permission missing"
+          },
+          "409": {
+            "description": "No repository connected"
+          },
+          "502": {
+            "description": "GitHub did not answer; nothing was saved"
+          }
+        },
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "summary": {
+                    "type": "string",
+                    "maxLength": 600
+                  }
+                },
+                "required": [
+                  "summary"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/smriti/mcp": {
+      "post": {
+        "summary": "Smriti over MCP (Model Context Protocol, streamable HTTP): give an MCP app this address and a key",
+        "description": "Key permission: smriti.read, and smriti.write to add.",
+        "responses": {
+          "200": {
+            "description": "Done"
+          },
+          "401": {
+            "description": "Key wrong or revoked"
+          },
+          "403": {
+            "description": "Permission missing"
+          },
+          "409": {
+            "description": "No repository connected"
+          },
+          "502": {
+            "description": "GitHub did not answer; nothing was saved"
+          }
+        }
+      }
     }
   },
   "components": {
